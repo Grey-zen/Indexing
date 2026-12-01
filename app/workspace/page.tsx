@@ -21,7 +21,9 @@ const CONCURRENCY = 4;
 export default function IndexingoWorkspace() {
   const [raw, setRaw] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
-  const [monitorEnabled, setMonitorEnabled] = useState(true);
+  const [savingMonitors, setSavingMonitors] = useState(false);
+  const [monitorMessage, setMonitorMessage] = useState("");
+  const [savedMonitorCount, setSavedMonitorCount] = useState(0);
   const [results, setResults] = useState<AuditRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -146,6 +148,51 @@ export default function IndexingoWorkspace() {
     URL.revokeObjectURL(blobUrl);
   }
 
+  async function saveFoundBacklinks() {
+    if (savingMonitors || !targetUrl.trim()) return;
+    const found = results.filter((row) => row.backlink?.checked && row.backlink.found);
+    if (!found.length) {
+      setMonitorMessage("No confirmed backlinks found in the completed audit yet.");
+      return;
+    }
+    const client = getSupabaseBrowserClient();
+    if (!client) {
+      setMonitorMessage("Supabase sign-in is not configured in this browser.");
+      return;
+    }
+    setSavingMonitors(true);
+    setMonitorMessage("");
+    try {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (sessionError || !token) throw new Error("Please sign in to Indexingo before saving monitors.");
+      let saved = 0;
+      let skipped = 0;
+      for (let start = 0; start < found.length; start += 100) {
+        const batch = found.slice(start, start + 100).map((row) => ({
+          sourceUrl: row.requestedUrl,
+          targetUrl: targetUrl.trim(),
+          anchorText: row.backlink?.anchorText || ""
+        }));
+        const response = await fetch("/api/backlink-monitor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ monitors: batch })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not save backlink monitors.");
+        saved += Number(data.saved || 0);
+        skipped += Number(data.skipped || 0);
+      }
+      setSavedMonitorCount((count) => count + saved);
+      setMonitorMessage(`${saved} backlink(s) added to 24-hour monitoring; ${skipped} already existed.`);
+    } catch (error) {
+      setMonitorMessage(error instanceof Error ? error.message : "Could not save backlink monitors.");
+    } finally {
+      setSavingMonitors(false);
+    }
+  }
+
   async function inspectInGoogle() {
     if (!inspectUrl.trim() || !siteUrl || inspecting) return;
     setInspecting(true); setInspection(null); setInspectError("");
@@ -191,7 +238,7 @@ export default function IndexingoWorkspace() {
               <><button className="secondary-action" onClick={() => setPausedState(!paused)}>{paused ? "Resume" : "Pause"}</button><button className="danger-action" onClick={() => { cancelledRef.current = true; pausedRef.current = false; setPaused(false); }}>Stop</button></>}
           </div>
           <div className="progress-meta"><span>{message}</span><b>{progress}%</b></div><div className="progress-rail"><i style={{width: progress + "%"}}/></div>
-          <div className="results-toolbar"><b>Audit results <small>{results.length.toLocaleString()} completed</small></b><button className="secondary-action" onClick={exportCsv} disabled={!results.length}>↓ Export CSV</button></div>
+          <div className="results-toolbar"><b>Audit results <small>{results.length.toLocaleString()} completed</small></b><div className="bulk-actions"><button className="secondary-action" onClick={exportCsv} disabled={!results.length}>↓ Export CSV</button><button className="primary-action" onClick={saveFoundBacklinks} disabled={!targetUrl.trim() || !results.some((row) => row.backlink?.checked && row.backlink.found) || savingMonitors}>{savingMonitors ? "Saving monitors…" : "◷ Monitor found backlinks"}</button></div></div>{monitorMessage && <p className="workflow-note" role="status">{monitorMessage}{savedMonitorCount > 0 ? ` Total saved this session: ${savedMonitorCount}.` : ""}</p>}
           {results.length ? <div className="audit-table-wrap"><table className="audit-table"><thead><tr><th>Backlink URL</th><th>HTTP</th><th>Link check</th><th>Finding</th><th>Next action</th><th>Google status</th></tr></thead><tbody>{results.map((row, i) => <tr key={row.requestedUrl + i}><td><a href={row.requestedUrl} target="_blank" rel="noreferrer">{row.requestedUrl}</a></td><td>{row.httpStatus ?? "—"}</td><td>{row.backlink?.checked ? (row.backlink.found ? `${row.backlink.linkType} · ${row.backlink.anchorText || "link found"}` : "Target link missing") : "Not checked"}</td><td>{row.error || row.issue || "No obvious technical issue"}</td><td><div className="action-hint"><strong>{row.error ? "Resolve audit error" : row.httpStatus && row.httpStatus >= 400 ? "Publisher page unavailable" : row.noindex ? "Ask publisher to review noindex" : row.backlink?.checked && !row.backlink.found ? "Backlink not found" : row.backlink?.found && ["nofollow","sponsored","ugc"].includes(row.backlink.linkType) ? "Review link attribute with publisher" : row.backlink?.found ? "Link found — improve discovery signals" : "Review page content & crawl access"}</strong>{row.error ? "Retry when the source page is publicly reachable." : row.httpStatus && row.httpStatus >= 400 ? "Contact the publisher to restore the page or provide a live replacement." : row.noindex ? "Only the publisher can change page-level indexing directives." : row.backlink?.checked && !row.backlink.found ? "Confirm the destination URL with the publisher and ask them to add or correct the link." : row.backlink?.found ? "Check that the page is useful, internally linked and included in the publisher’s sitemap; indexing is still Google’s decision." : "Check the publisher’s robots rules, canonical and content quality. Use Search Console only if you manage that property."}</div></td><td><span className="unverified-label">Unverified</span></td></tr>)}</tbody></table></div> : <div className="empty-results">Your completed URL checks will appear here.</div>}
           <div className="workflow-note"><b>What Indexingo can do:</b> verify that a backlink is present, check common crawl/indexability signals, and give you a practical publisher follow-up. <b>What it cannot do:</b> force Google to index a third-party page or request indexing through your Search Console for a property you do not manage.</div><p className="fine-print">This is a technical audit, not a Google indexing request. Third-party backlink pages can be audited publicly, but their Google index status cannot be verified through your Search Console unless the property is accessible to your connected account.</p>
         </section>
