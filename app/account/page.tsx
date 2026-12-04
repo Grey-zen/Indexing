@@ -90,7 +90,8 @@ export default function AccountPage() {
           await ensureProfile(data.user.id, String(data.user.user_metadata?.full_name || ""));
           setUser({ id: data.user.id, email: data.user.email });
           setNotice("You are signed in.");
-          if (new URLSearchParams(window.location.search).get("next") === "/admin") router.push("/admin");
+          const next = new URLSearchParams(window.location.search).get("next");
+          if (next && next.startsWith("/") && !next.startsWith("//") && next !== "/admin") router.push(next);
         }
       }
     } catch (caught) {
