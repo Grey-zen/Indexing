@@ -1,15 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./responsive-polish.css";
 import "./cookie-consent.css";
+import "./site-header.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import CookieConsent from "@/components/cookie-consent";
 import AnalyticsConsent from "@/components/analytics-consent";
 import StructuredData from "@/components/structured-data";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://indexingo.vercel.app").replace(/\/$/, "");
 const indexingoIcon = "/indexingo-icon.svg?v=4";
-const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim();
+const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-MTTDSFH8";
 const gtmId = configuredGtmId && /^GTM-[A-Z0-9]+$/.test(configuredGtmId) ? configuredGtmId : undefined;
 const ga4Id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID;
 
@@ -45,9 +49,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><ThemeProvider>
+  return <html lang="en"><body><script dangerouslySetInnerHTML={{ __html: `try { var t = localStorage.getItem("indexingo-theme"); if (t !== "dark" && t !== "light") t = "light"; document.documentElement.dataset.theme = t; document.documentElement.classList.toggle("theme-dark", t === "dark"); document.body.dataset.theme = t; document.body.classList.toggle("theme-dark", t === "dark"); } catch (e) {}` }} /><ThemeProvider>
     <StructuredData />
+    <SiteHeader />
     {children}
+    <SiteFooter />
     <AnalyticsConsent gtmId={gtmId} ga4Id={ga4Id} />
     <CookieConsent />
   </ThemeProvider></body></html>;

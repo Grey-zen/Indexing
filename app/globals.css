@@ -988,3 +988,19 @@ html.theme-dark .site-unified-footer,html.theme-dark .site-page .site-unified-fo
 html.theme-dark .site-unified-footer .footer-intro p,html.theme-dark .site-unified-footer .footer-col a { color:#aeb7c3 !important; }
 html.theme-dark .site-unified-footer .footer-col h3,html.theme-dark .site-unified-footer .business-name { color:#e1e6ed !important; }
 html.theme-dark .site-unified-footer .footer-bottom { color:#8993a1 !important; border-color:rgba(230,235,242,.12) !important; }
+
+/* Search Console-backed index verification on the homepage */
+.gsc-inline-panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px;align-items:center;margin-top:16px;padding:20px 22px;border:1px solid rgba(103,119,220,.16);border-radius:18px;background:linear-gradient(125deg,rgba(255,255,255,.88),rgba(235,242,255,.76));box-shadow:0 12px 30px rgba(74,91,165,.07)}
+.gsc-inline-panel h3{margin:8px 0 6px;font-size:18px;color:#34415e}
+.gsc-inline-panel p{margin:0;color:#71809a;font-size:11px;line-height:1.7}
+.gsc-inline-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.gsc-inline-controls label{display:grid;gap:6px;flex:1 1 100%;font-size:10px;font-weight:800;color:#697796}
+.gsc-inline-controls select{width:100%;min-height:40px;padding:9px 11px;border:1px solid #dce3f2;border-radius:10px;background:#fff;color:#35415e;font:inherit;font-size:11px}
+.gsc-inline-error{grid-column:1/-1!important;color:#a33e4c!important;font-size:11px!important}
+.google-coverage{display:block;margin-top:4px;color:#7b86a0;font-size:9px;line-height:1.45}
+@media(max-width:760px){.gsc-inline-panel{grid-template-columns:1fr;padding:16px}.gsc-inline-controls{align-items:stretch}.gsc-inline-controls>*{max-width:100%}}
+html.theme-dark .gsc-inline-panel{background:linear-gradient(125deg,rgba(36,43,58,.94),rgba(28,35,49,.9));border-color:rgba(150,163,235,.2)}
+html.theme-dark .gsc-inline-panel h3{color:#edf1fb}
+html.theme-dark .gsc-inline-panel p,html.theme-dark .google-coverage{color:#a7b2c8}
+html.theme-dark .gsc-inline-controls label{color:#b3bfd7}
+html.theme-dark .gsc-inline-controls select{background:#202938;color:#eef2fa;border-color:#46536c}

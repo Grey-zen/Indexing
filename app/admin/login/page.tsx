@@ -1,0 +1,11 @@
+"use client";
+import {FormEvent,useState} from "react";
+import {useRouter} from "next/navigation";
+import Link from "next/link";
+import {getSupabaseBrowserClient} from "@/lib/supabase/client";
+import "./login.css";
+export default function AdminLoginPage(){
+ const router=useRouter();const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+ async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const client=getSupabaseBrowserClient();if(!client){setError("Admin authentication is not configured.");return;}setBusy(true);setError("");try{const {data,error:authError}=await client.auth.signInWithPassword({email:email.trim(),password});if(authError)throw authError;if(!data.session)throw new Error("Sign-in session could not be created.");const check=await fetch("/api/admin/access",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store"});const result=await check.json();if(!check.ok||!result.isAdmin){await client.auth.signOut();throw new Error(result.error||"This account is not authorized for admin access.");}router.replace("/admin");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Admin sign-in failed.");}finally{setBusy(false);}}
+ return <main className="admin-login-page"><section className="admin-login-card"><span>INDEXINGO · SECURE ADMIN ACCESS</span><h1>Administrator <em>Login</em></h1><p>This is a separate administrator sign-in. Member accounts cannot enter the control center unless their email is explicitly authorized by the server.</p><form className="admin-login-form" onSubmit={submit}><label>Admin email<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<p className="admin-login-error" role="alert">{error}</p>}<button className="admin-login-button" disabled={busy}>{busy?"Verifying administrator…":"Sign in to Admin →"}</button></form><Link href="/account" className="admin-login-back">Member login ↗</Link><small>Admin access requires INDEXINGO_ADMIN_EMAILS to be configured in the deployment environment. No default admin credentials exist.</small></section></main>;
+}

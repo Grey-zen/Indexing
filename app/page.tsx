@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-
 type Audit = {
   requestedUrl: string;
   finalUrl?: string;
@@ -16,16 +14,28 @@ type Audit = {
   robotsTxt?: string;
   noindex?: boolean;
   indexStatus?: string;
+  googleVerdict?: string;
+  coverageState?: string;
+  googleCanonical?: string;
+  lastCrawlTime?: string;
   issue?: string;
   error?: string;
+  backlink?: { checked: boolean; found: boolean; href: string; anchorText: string; rel: string; linkType: string; status?: string; targetUrl?: string; renderingMode?: string; renderingNote?: string };
 };
 
 export default function Home() {
   const [raw, setRaw] = useState("");
+  const [targetUrl, setTargetUrl] = useState("");
   const [rows, setRows] = useState<Audit[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("Your workspace is ready. Add URLs to begin.");
+  const [gscConnected, setGscConnected] = useState(false);
+  const [gscSites, setGscSites] = useState<{siteUrl:string;permissionLevel:string}[]>([]);
+  const [gscSiteUrl, setGscSiteUrl] = useState("");
+  const [gscLoading, setGscLoading] = useState(false);
+  const [gscError, setGscError] = useState("");
+  const [inspectingUrl, setInspectingUrl] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const urls = useMemo(
@@ -33,8 +43,64 @@ export default function Home() {
     [raw]
   );
 
+  async function loadGoogleSites() {
+    setGscLoading(true); setGscError("");
+    try {
+      const response = await fetch("/api/google/sites", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load Search Console properties.");
+      const available = (data.sites || []) as {siteUrl:string;permissionLevel:string}[];
+      setGscSites(available);
+      setGscSiteUrl((current) => current || available[0]?.siteUrl || "");
+    } catch (error) { setGscError(error instanceof Error ? error.message : "Could not load Search Console properties."); }
+    finally { setGscLoading(false); }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("gsc") === "connected") setMessage("Google Search Console connected. Choose a property to verify indexing.");
+    void fetch("/api/google/status", { cache: "no-store" }).then((response) => response.json()).then((data) => {
+      const active = Boolean(data.connected); setGscConnected(active); if (active) void loadGoogleSites();
+    }).catch(() => setGscConnected(false));
+  }, []);
+
+  function propertyMatches(urlValue: string, property: string) {
+    try {
+      const url = new URL(urlValue);
+      if (property.startsWith("sc-domain:")) {
+        const domain = property.slice(10).toLowerCase().replace(/^\\*\\./, "");
+        return url.hostname.toLowerCase() === domain || url.hostname.toLowerCase().endsWith("." + domain);
+      }
+      const prefix = new URL(property);
+      const path = prefix.pathname.endsWith("/") ? prefix.pathname : prefix.pathname + "/";
+      return url.origin === prefix.origin && (url.pathname === prefix.pathname || url.pathname.startsWith(path));
+    } catch { return false; }
+  }
+
+  async function inspectWithGoogle(url: string) {
+    const matching = (gscSiteUrl && propertyMatches(url, gscSiteUrl) ? gscSites.find((site) => site.siteUrl === gscSiteUrl) : undefined) || gscSites.filter((site) => propertyMatches(url, site.siteUrl)).sort((a,b) => b.siteUrl.length-a.siteUrl.length)[0];
+    if (!matching) return { indexStatus: "Not checked — no matching property" };
+    const response = await fetch("/api/google/inspect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, siteUrl: matching.siteUrl }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Google URL inspection failed.");
+    const result = data.result?.indexStatusResult || {};
+    const verdict = String(result.verdict || "").toUpperCase();
+    const coverage = String(result.coverageState || "");
+    const indexStatus = verdict === "PASS" ? "Indexed" : verdict === "NEUTRAL" ? "Excluded by Google" : verdict === "FAIL" ? "Indexing error in Google" : "Google verdict unavailable";
+    return { indexStatus, googleVerdict: verdict, coverageState: coverage, googleCanonical: result.googleCanonical || "", lastCrawlTime: result.lastCrawlTime || "" };
+  }
+
+  async function verifyRow(url: string) {
+    setInspectingUrl(url); setGscError("");
+    try { const result = await inspectWithGoogle(url); setRows((current) => current.map((row) => row.requestedUrl === url ? { ...row, ...result } : row)); }
+    catch (error) { setGscError(error instanceof Error ? error.message : "Google URL inspection failed."); }
+    finally { setInspectingUrl(""); }
+  }
+
   async function runAudit(list = urls) {
     if (!list.length || busy) return;
+    if (!targetUrl.trim()) { setMessage("Enter your destination website/page URL first. Backlink detection cannot run without a target."); return; }
+    try { new URL(targetUrl.trim()); } catch { setMessage("Enter a valid destination URL, including https://."); return; }
     setBusy(true);
     setRows([]);
     setProgress(0);
@@ -46,17 +112,24 @@ export default function Home() {
         const response = await fetch("/api/audit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: list[i] }),
+          body: JSON.stringify({ url: list[i], targetUrl: targetUrl.trim() }),
         });
         const data = await response.json();
-        output.push(response.ok
+        let row: Audit = response.ok
           ? data
-          : { requestedUrl: list[i], error: data.error || "Audit failed", indexStatus: "unverified" });
+          : { requestedUrl: list[i], error: data.error || "Audit failed", indexStatus: "Technical check failed" };
+        if (response.ok && gscConnected) {
+          try { row = { ...row, ...await inspectWithGoogle(list[i]) }; }
+          catch { row.indexStatus = "Google inspection unavailable"; }
+        } else if (response.ok) {
+          row.indexStatus = "Not checked — connect Search Console";
+        }
+        output.push(row);
       } catch (error) {
         output.push({
           requestedUrl: list[i],
           error: error instanceof Error ? error.message : "Request failed",
-          indexStatus: "unverified",
+          indexStatus: "Technical check failed",
         });
       }
       setRows([...output]);
@@ -88,14 +161,20 @@ export default function Home() {
   function exportCsv() {
     const columns = [
       "requestedUrl", "finalUrl", "httpStatus", "title", "metaDescription", "h1",
-      "canonical", "robotsMeta", "xRobots", "robotsTxt", "noindex", "indexStatus", "issue", "error",
+      "canonical", "robotsMeta", "xRobots", "robotsTxt", "noindex", "indexStatus", "googleVerdict", "coverageState", "googleCanonical", "lastCrawlTime", "targetUrl", "backlinkStatus", "backlinkFound", "backlinkHref", "anchorText", "linkRel", "linkType", "renderingMode", "renderingNote", "issue", "error",
     ];
     const escapeCsv = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
     const csv = [
       columns.join(","),
-      ...rows.map((row) => columns.map((column) =>
-        escapeCsv((row as unknown as Record<string, unknown>)[column])
-      ).join(",")),
+      ...rows.map((row) => columns.map((column) => {
+        const nested: Record<string, unknown> = {
+          targetUrl: row.backlink?.targetUrl, backlinkStatus: row.backlink?.status,
+          backlinkFound: row.backlink?.found, backlinkHref: row.backlink?.href,
+          anchorText: row.backlink?.anchorText, linkRel: row.backlink?.rel, linkType: row.backlink?.linkType, renderingMode: row.backlink?.renderingMode, renderingNote: row.backlink?.renderingNote
+        };
+        const value = column in nested ? nested[column] : (row as unknown as Record<string, unknown>)[column];
+        return escapeCsv(value);
+      }).join(",")),
     ].join("\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -109,7 +188,7 @@ export default function Home() {
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       <div className="site-shell">
-        <SiteHeader />
+        
 
 
         <main id="top">
@@ -150,7 +229,10 @@ export default function Home() {
 
             <div className="workspace-grid">
               <div className="glass workspace-main">
-                <div className="panel-title-row"><div><span className="step-label">01 / INPUT</span><h3>Add your URLs</h3></div><span className="count-pill">{urls.length} unique URL{urls.length === 1 ? "" : "s"}</span></div>
+                <div className="panel-title-row"><div><span className="step-label">01 / INPUT</span><h3>Add backlink URLs</h3></div><span className="count-pill">{urls.length} unique URL{urls.length === 1 ? "" : "s"}</span></div>
+                <label className="step-label" htmlFor="backlink-target-url">YOUR WEBSITE / DESTINATION URL (REQUIRED)</label>
+                <input id="backlink-target-url" className="url-input" type="url" required value={targetUrl} onChange={(event) => setTargetUrl(event.target.value)} placeholder="https://theglamsutra.com/" aria-label="Destination website URL for backlink detection" />
+                <p className="muted-copy">Enter the page your publisher URLs should link to. www/non-www and trailing-slash differences are normalized.</p>
                 <textarea
                   className="url-input"
                   value={raw}
@@ -162,7 +244,7 @@ export default function Home() {
                 <div className="button-row">
                   <button className="button button-secondary" onClick={() => fileRef.current?.click()}>＋ Import CSV / TXT</button>
                   <input ref={fileRef} type="file" accept=".csv,.txt" hidden onChange={(event) => importFile(event.target.files?.[0])} />
-                  <button className="button button-primary" disabled={busy || !urls.length} onClick={() => runAudit()}>
+                  <button className="button button-primary" disabled={busy || !urls.length || !targetUrl.trim()} onClick={() => runAudit()}>
                     {busy ? <><span className="spinner" /> Checking…</> : <>Check {urls.length || ""} URL{urls.length === 1 ? "" : "s"} <span>→</span></>}
                   </button>
                 </div>
@@ -180,15 +262,34 @@ export default function Home() {
                   <li><span>✓</span> Meta / X-Robots noindex</li>
                   <li><span>✓</span> Robots.txt availability</li>
                 </ul>
-                <div className="coverage-foot"><span className="status-dot" /> <span>Google index status is not verified by this audit</span></div>
+                <div className="coverage-foot"><span className="status-dot" /> <span>{gscConnected ? "Search Console connected — Google index can be checked for matching properties" : "Google index status requires Search Console access"}</span></div>
               </aside>
+            </div>
+            <div className="glass gsc-inline-panel">
+              <div>
+                <span className="step-label">GOOGLE INDEX VERIFICATION</span>
+                <h3>{gscConnected ? "Search Console is connected" : "Verify the real Google index status"}</h3>
+                <p>{gscConnected ? "URLs belonging to properties you manage are checked against Google's indexed data during the audit." : "Connect the Google account that owns the Search Console property. Indexingo can then show Google's actual indexed verdict instead of guessing from HTTP and robots signals."}</p>
+              </div>
+              {gscConnected ? <div className="gsc-inline-controls">
+                <label>Search Console property
+                  <select value={gscSiteUrl} onChange={(event) => setGscSiteUrl(event.target.value)} disabled={gscLoading}>
+                    <option value="">{gscLoading ? "Loading properties…" : "Select a property"}</option>
+                    {gscSites.map((site) => <option key={site.siteUrl} value={site.siteUrl}>{site.siteUrl} — {site.permissionLevel}</option>)}
+                  </select>
+                </label>
+                <button className="button button-secondary" onClick={loadGoogleSites} disabled={gscLoading}>↻ Refresh properties</button>
+                <button className="subtle-button" onClick={async () => { await fetch("/api/google/disconnect", { method: "POST" }); setGscConnected(false); setGscSites([]); setGscSiteUrl(""); }}>Disconnect</button>
+              </div> : <a className="button button-primary" href="/api/google/connect">Connect Google Search Console ↗</a>}
+              {gscError && <p className="gsc-inline-error" role="alert">{gscError}</p>}
             </div>
           </section>
 
           <section className="glass results-card">
+            <p className="muted-copy">Backlink detection checks publisher HTML responses. JavaScript-injected links may need a separate browser-rendered scan and are not counted as confirmed or missing here.</p>
             <div className="results-heading"><div><span className="step-label">03 / FINDINGS</span><h3>Your audit results</h3></div><div className="results-actions"><span className="count-pill">{rows.length} records</span><button className="button button-secondary button-small" disabled={!rows.length} onClick={exportCsv}>↓ Export CSV</button><button className="button button-secondary button-small" disabled={busy || !rows.length} onClick={() => runAudit(rows.map((row) => row.requestedUrl))}>↻ Recheck</button></div></div>
             {!rows.length ? <div className="empty-state"><div className="empty-icon">⌁</div><strong>Your results will appear here</strong><p>Add URLs above and run a check to see their technical signals.</p></div> :
-              <div className="table-wrap"><table><thead><tr><th>URL</th><th>HTTP</th><th>Technical finding</th><th>Google index status</th></tr></thead><tbody>{rows.map((row, index) => <tr key={row.requestedUrl + index}><td><a href={row.requestedUrl} target="_blank" rel="noreferrer">{row.requestedUrl}</a></td><td>{row.httpStatus ?? "—"}</td><td>{row.error || row.issue || "No obvious issue found"}</td><td><span className="status-pill">{row.indexStatus || "unverified"}</span></td></tr>)}</tbody></table></div>}
+              <div className="table-wrap"><table><thead><tr><th>URL</th><th>HTTP</th><th>Backlink check</th><th>Technical finding</th><th>Google index status</th><th>Verify</th></tr></thead><tbody>{rows.map((row, index) => <tr key={row.requestedUrl + index}><td><a href={row.requestedUrl} target="_blank" rel="noreferrer">{row.requestedUrl}</a></td><td>{row.httpStatus ?? "—"}</td><td>{row.backlink?.status === "found" ? `${row.backlink.linkType} · ${row.backlink.anchorText || "Link found"}` : row.backlink?.status === "missing" ? "Target link missing in fetched HTML" : row.backlink?.status === "blocked" ? "HTTP 403 · blocked" : row.backlink?.status === "not_found" ? "HTTP 404 · not found" : row.backlink?.status === "source_unavailable" ? "Publisher HTTP error" : row.backlink?.status === "unsupported_content" ? "Non-HTML / unsupported" : "Not checked"}</td><td>{row.error || row.issue || "No obvious issue found"}</td><td><span className="status-pill">{row.indexStatus || "Not checked"}</span>{row.coverageState && <small className="google-coverage">{row.coverageState}</small>}{row.lastCrawlTime && <small className="google-coverage">Last crawl: {new Date(row.lastCrawlTime).toLocaleDateString()}</small>}</td><td><button className="subtle-button" disabled={!gscConnected || inspectingUrl === row.requestedUrl} onClick={() => verifyRow(row.requestedUrl)}>{inspectingUrl === row.requestedUrl ? "Checking…" : "Inspect"}</button></td></tr>)}</tbody></table></div>}
           </section>
 
           <section id="how-it-works" className="info-section">
@@ -222,7 +323,7 @@ export default function Home() {
             </div>
           </section>
         </main>
-        <SiteFooter />
+        
       </div>
     </div>
   );

@@ -25,3 +25,13 @@
 .integration-primary{flex:0 0 auto;padding:13px 16px;border-radius:12px;background:linear-gradient(120deg,#6374f2,#4e55d9 52%,#278db6);color:white;text-decoration:none;font-size:10px;font-weight:800;box-shadow:0 10px 22px rgba(74,84,210,.2)}
 .integrations-page .site-footer{margin-top:42px}
 @media(max-width:760px){.integrations-wrap{width:calc(100% - 26px)}.integrations-hero{padding:52px 5% 30px}.integration-grid{grid-template-columns:1fr}.integration-callout{align-items:flex-start;flex-direction:column;padding:22px}.integration-card{min-height:0}}
+
+/* Clear primary actions for workspace and Google connection */
+.integrations-hero-actions,.integration-action-group{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.integrations-hero-actions{margin-top:22px}
+.integration-action-group{margin-top:2px}
+.integration-action-primary{background:linear-gradient(120deg,#6374f2,#4e55d9 52%,#278db6)!important;color:#fff!important}
+.integration-action-secondary{background:rgba(255,255,255,.82)!important;color:#34416e!important;border:1px solid rgba(91,111,180,.2);box-shadow:0 5px 14px rgba(47,63,127,.08)}
+.integrations-hero-actions .integration-primary{font-size:12px;padding:14px 18px}
+.integration-card:has(.integration-action-group){min-height:245px}
+@media(max-width:520px){.integrations-hero-actions,.integration-action-group{align-items:stretch;flex-direction:column}.integrations-hero-actions a,.integration-action-group a{width:100%;text-align:center}.integration-card:has(.integration-action-group){min-height:0}}

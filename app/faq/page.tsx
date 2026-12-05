@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { getPublicRows } from "@/lib/site-data";
 
 export const metadata: Metadata = {
@@ -87,7 +86,7 @@ export default async function FAQPage() {
   return (
     <div className="site-page">
       <div className="page-wrap">
-        <SiteHeader />
+        
         <main className="subpage-content">
           <span className="page-eyebrow">INDEXINGO KNOWLEDGE CENTRE</span>
           <h1>SEO &amp; backlink audit <em>questions.</em></h1>
@@ -103,7 +102,7 @@ export default async function FAQPage() {
             ))}
           </section>
         </main>
-        <SiteFooter />
+        
       </div>
       <script
         type="application/ld+json"

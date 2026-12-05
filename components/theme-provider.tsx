@@ -1,32 +1,39 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react";
 
 type Theme = "light" | "dark";
 type ThemeContextValue = { theme: Theme; toggleTheme: () => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+function applyTheme(theme: Theme) {
+  const root = document.documentElement;
+  root.classList.toggle("theme-dark", theme === "dark");
+  root.dataset.theme = theme;
+  if (document.body) {
+    document.body.classList.toggle("theme-dark", theme === "dark");
+    document.body.dataset.theme = theme;
+  }
+  try { window.localStorage.setItem("indexingo-theme", theme); } catch { /* Storage is optional. */ }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    let saved: Theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     try {
-      const saved = window.localStorage.getItem("indexingo-theme");
-      if (saved === "dark" || saved === "light") setTheme(saved);
-    } catch {
-      // Keep the light theme if browser storage is unavailable.
-    } finally {
-      setReady(true);
-    }
+      const stored = window.localStorage.getItem("indexingo-theme");
+      if (stored === "dark" || stored === "light") saved = stored;
+    } catch { /* Use the theme bootstrapped in the document. */ }
+    setTheme(saved);
+    applyTheme(saved);
+    setReady(true);
   }, []);
 
-  useEffect(() => {
-    if (!ready) return;
-    document.documentElement.classList.toggle("theme-dark", theme === "dark");
-    document.documentElement.dataset.theme = theme;
-    document.body.classList.toggle("theme-dark", theme === "dark");
-    try { window.localStorage.setItem("indexingo-theme", theme); } catch { /* Storage is optional. */ }
+  useLayoutEffect(() => {
+    if (ready) applyTheme(theme);
   }, [theme, ready]);
 
   const toggleTheme = useCallback(() => setTheme((current) => current === "light" ? "dark" : "light"), []);
