@@ -15,6 +15,7 @@ export default function AdminPage() {
  {state==="error"&&<div className="admin-state admin-error"><h2>Unable to verify access</h2><p>{message}</p></div>}
  {state==="allowed"&&<><span className="admin-eyebrow">AUTHENTICATED ADMIN</span><h2>Welcome to the control center</h2><p>Signed in as <span className="admin-email">{email}</span></p><div className="admin-grid">
  <Link className="admin-tile" href="/workspace"><b>SEO &amp; Backlink Audits ↗</b><span>Open single and bulk URL audits and export technical reports.</span></Link>
+ <Link className="admin-tile" href="/backlinks"><b>Backlink Submissions ↗</b><span>Open the submission studio for user-created backlink content and uploads.</span></Link>
  <Link className="admin-tile" href="/integrations"><b>Integrations ↗</b><span>Review search and analytics integration workflows.</span></Link>
  <Link className="admin-tile" href="/account"><b>Account &amp; Profile ↗</b><span>Review account and profile settings.</span></Link>
  <Link className="admin-tile" href="/site-map"><b>Website Pages ↗</b><span>Inspect the published website directory.</span></Link>

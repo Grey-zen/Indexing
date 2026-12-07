@@ -13,6 +13,7 @@ const navigation = [
   { href: "/services", label: "Services" },
   { href: "/#workspace", label: "URL Audit" },
   { href: "/workspace", label: "Bulk & GSC" },
+  { href: "/backlinks", label: "Create Backlink" },
   { href: "/indexnow", label: "IndexNow Submit" },
   { href: "/integrations", label: "Integrations" },
   { href: "/indexing-guide", label: "Indexing Guide" },

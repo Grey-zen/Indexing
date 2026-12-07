@@ -23,6 +23,10 @@ export default function AccountPage() {
   const [recovery, setRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -124,6 +128,35 @@ export default function AccountPage() {
     setBusy(false);
   }
 
+  async function deleteAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !user) return;
+    if (deleteConfirmation !== "DELETE") { setError("Type DELETE exactly to confirm account deletion."); return; }
+    setDeleting(true); setError(""); setNotice("");
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (sessionError || !token) throw new Error("Your session has expired. Sign in again before deleting your account.");
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ password: deletePassword, confirmation: deleteConfirmation }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Account deletion failed.");
+      await supabase.auth.signOut();
+      setUser(null);
+      setProfile({ full_name: "", website: "", avatar_url: "" });
+      setDeleteOpen(false);
+      setNotice("Your account has been permanently deleted.");
+      router.replace("/");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Account deletion failed. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function logout() {
     if (!supabase) return;
     setBusy(true);
@@ -159,6 +192,16 @@ export default function AccountPage() {
               <button className="account-primary" disabled={saving}>{saving ? "Saving profile…" : "Save profile changes"}</button>
             </form>
             <div className="account-shortcuts"><Link href="/workspace">Open URL audit workspace ↗</Link><Link href="/indexing-guide">Read indexing guide ↗</Link></div>
+            <section className="account-danger-zone" aria-labelledby="delete-account-title">
+              <div><span className="danger-kicker">ACCOUNT CONTROL</span><h3 id="delete-account-title">Delete your account</h3><p>Permanently remove your Indexingo login and profile. This action cannot be undone.</p></div>
+              {!deleteOpen ? <button type="button" className="account-delete-trigger" onClick={()=>{setDeleteOpen(true);setError("");setNotice("");}}>Delete account</button> :
+              <form className="account-delete-form" onSubmit={deleteAccount}>
+                <p><strong>Important:</strong> You will be signed out and will not be able to restore this account. Some financial or legally required records may need to be retained where applicable.</p>
+                <label>Current password<input type="password" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)} autoComplete="current-password" required/></label>
+                <label>Type DELETE to confirm<input value={deleteConfirmation} onChange={e=>setDeleteConfirmation(e.target.value)} autoComplete="off" required/></label>
+                <div className="delete-actions"><button type="button" className="delete-cancel" disabled={deleting} onClick={()=>{setDeleteOpen(false);setDeletePassword("");setDeleteConfirmation("");}}>Cancel</button><button type="submit" className="account-delete-trigger" disabled={deleting||deleteConfirmation!=="DELETE"}>{deleting?"Deleting account…":"Permanently delete"}</button></div>
+              </form>}
+            </section>
           </div> :
           <div className="auth-layout">
             <div className="auth-aside"><span className="account-kicker">MEMBER ACCESS</span><h2>Make better SEO decisions with a workspace that remembers you.</h2><ul><li>Personal profile and account settings</li><li>Google Search Console workflow access</li><li>One place for your SEO tools</li></ul><div className="auth-note">Your account details are protected by Supabase authentication and row-level database access rules.</div></div>
