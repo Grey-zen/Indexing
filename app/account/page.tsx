@@ -147,7 +147,8 @@ export default function AccountPage() {
           const adminResult = await adminCheck.json().catch(() => ({}));
           if (adminResult.isAdminEmail || (adminCheck.ok && adminResult.isAdmin)) {
             await supabase.auth.signOut({ scope: "global" });
-            router.replace("/admin/login?notice=admin_login_required");
+            setError("This email is reserved for administrator access. Please use the separate Administrator Login page.");
+            setNotice("");
             return;
           }
         }

@@ -10,7 +10,7 @@ type SubmissionFields = Record<string, string>;
 type UploadedFile = { path: string; name: string; size: number; mime: string };
 
 function makePreviewDocument(html: string, css: string) {
-  const policy = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'";
+  const policy = "default-src 'none'; img-src https: data: blob:; media-src https: blob:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'";
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:15px/1.65 system-ui,sans-serif;color:#26364a;padding:22px;overflow-wrap:anywhere}img{max-width:100%;height:auto}${css}</style></head><body>${html}</body></html>`;
 }
 
@@ -32,6 +32,7 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
   const [typeSearch, setTypeSearch] = useState("");
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const [linkText, setLinkText] = useState("");
   const [linkError, setLinkError] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -188,7 +189,10 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
 
   function openLinkDialog() {
     const selection = window.getSelection();
-    selectionRangeRef.current = selection && selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
+    if (selection && selection.rangeCount > 0 && editorRef.current?.contains(selection.anchorNode)) {
+      selectionRangeRef.current = selection.getRangeAt(0).cloneRange();
+      setLinkText(selection.toString().trim());
+    } else setLinkText("");
     setLinkUrl("");
     setLinkError("");
     setLinkDialogOpen(true);
@@ -200,23 +204,52 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
     try {
       parsed = new URL(linkUrl.trim());
       if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
-    } catch {
-      setLinkError("Enter a valid public HTTP or HTTPS URL.");
-      return;
-    }
-    const range = selectionRangeRef.current;
-    if (!range || !editorRef.current?.contains(range.commonAncestorContainer)) {
-      setLinkError("Select the text you want to link in the Visual Editor, then open Insert Link again.");
-      return;
-    }
-    editorRef.current.focus();
+    } catch { setLinkError("Enter a valid public HTTP or HTTPS URL."); return; }
+    const editor = editorRef.current;
+    if (!editor) { setLinkError("Visual editor is unavailable. Switch to Compose mode and try again."); return; }
+    editor.focus();
     const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-    document.execCommand("createLink", false, parsed.toString());
-    setContent(editorRef.current.innerHTML);
-    selectionRangeRef.current = null;
-    setLinkDialogOpen(false);
+    const range = selectionRangeRef.current;
+    if (range && editor.contains(range.commonAncestorContainer)) {
+      selection?.removeAllRanges(); selection?.addRange(range);
+      if (!range.collapsed) document.execCommand("createLink", false, parsed.toString());
+      else {
+        const link=document.createElement("a"); link.href=parsed.toString(); link.rel="ugc nofollow noopener noreferrer"; link.target="_blank"; link.textContent=linkText.trim()||parsed.hostname;
+        range.insertNode(link); range.setStartAfter(link); range.collapse(true); selection?.removeAllRanges(); selection?.addRange(range);
+      }
+    } else {
+      const link=document.createElement("a"); link.href=parsed.toString(); link.rel="ugc nofollow noopener noreferrer"; link.target="_blank"; link.textContent=linkText.trim()||parsed.hostname; editor.appendChild(link);
+    }
+    setContent(editor.innerHTML); selectionRangeRef.current=null; setLinkDialogOpen(false);
+  }
+
+  function insertEditorHtml(html: string) {
+    const editor=editorRef.current; if(!editor)return; editor.focus();
+    const selection=window.getSelection(), range=selectionRangeRef.current;
+    if(range&&editor.contains(range.commonAncestorContainer)){selection?.removeAllRanges();selection?.addRange(range);document.execCommand("insertHTML",false,html);}
+    else editor.insertAdjacentHTML("beforeend",html);
+    setContent(editor.innerHTML);selectionRangeRef.current=null;
+  }
+
+  function insertEditorImage() {
+    const raw=window.prompt("Enter a public HTTPS image URL:"); if(!raw)return;
+    try{const url=new URL(raw.trim());if(url.protocol!=="https:"||url.username||url.password)throw new Error();
+      const alt=window.prompt("Add descriptive alt text:","")||"";
+      const esc=(v:string)=>v.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      insertEditorHtml('<figure><img src="'+esc(url.toString())+'" alt="'+esc(alt)+'" loading="lazy"><figcaption>'+esc(alt)+'</figcaption></figure>');
+    }catch{setError("Use a valid public HTTPS image URL.");}
+  }
+
+  function insertEditorVideo() {
+    const raw=window.prompt("Enter a public HTTPS video URL:");if(!raw)return;
+    try{const url=new URL(raw.trim());if(url.protocol!=="https:"||url.username||url.password)throw new Error();
+      insertEditorHtml('<p><a href="'+url.toString().replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" target="_blank" rel="ugc nofollow noopener noreferrer">▶ Watch video</a></p>');
+    }catch{setError("Use a valid public HTTPS video URL.");}
+  }
+
+  function insertEditorSpecialCharacter() {
+    const value=window.prompt("Enter a special character to insert:","©");
+    if(value)insertEditorHtml(value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"));
   }
 
   async function compressImage(file: File): Promise<File> {
@@ -376,10 +409,10 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
         ) : (
           <form className="submit-card" onSubmit={submit}>
             <section className="backlink-type-picker">
-              <label htmlFor="backlink-type-search">CHOOSE FROM 60 BACKLINK TYPES</label>
-              <input id="backlink-type-search" type="search" value={typeSearch} onChange={event => setTypeSearch(event.target.value)} placeholder="Search profile, PDF, image, guest post…" />
+              <label htmlFor="backlink-type-search">CHOOSE A BACKLINK CATEGORY</label>
+              <input id="backlink-type-search" type="search" value={typeSearch} onChange={event => setTypeSearch(event.target.value)} placeholder="Search within backlink categories…" />
               {visibleGroups.map(group => (
-                <details className="backlink-type-group" key={group.id} open>
+                <details className="backlink-type-group" key={group.id} open={group.id === selectedType.group || Boolean(typeSearch.trim())}>
                   <summary>{group.label}<span>{group.types.length} types</span></summary>
                   <div className="backlink-type-options">
                     {group.types.map(item => (
@@ -445,27 +478,26 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
               <div className="submit-section-heading"><span>04</span><div><strong>CONTENT STUDIO</strong><small>Write, format, paste HTML and add custom CSS</small></div></div>
               <div className="submit-editor-heading"><strong>{selectedType.contentLabel.toUpperCase()}</strong><span>{words.toLocaleString()} / {selectedType.maxWords.toLocaleString()} words · {characters.toLocaleString()} characters · {readingMinutes} min read</span></div>
               <div className="submit-editor-toolbar" onMouseDown={event => { const selection = window.getSelection(); if (selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)) selectionRangeRef.current = selection.getRangeAt(0).cloneRange(); if ((event.target as HTMLElement).closest("button")) event.preventDefault(); }}>
-                <button type="button" title="Undo" onClick={() => runFormat("undo")}>↶</button>
-                <button type="button" title="Redo" onClick={() => runFormat("redo")}>↷</button>
-                <button type="button" title="Bold" onClick={() => runFormat("bold")}><b>B</b></button>
-                <button type="button" title="Italic" onClick={() => runFormat("italic")}><i>I</i></button>
-                <button type="button" title="Underline" onClick={() => runFormat("underline")}><u>U</u></button>
-                <button type="button" title="Strikethrough" onClick={() => runFormat("strikeThrough")}><s>S</s></button>
-                {(["h1","h2","h3","h4","h5","h6"] as const).map(level => <button key={level} type="button" title={"Heading " + level.slice(1)} onClick={() => runFormat("formatBlock", level)}>{level.toUpperCase()}</button>)}
-                <button type="button" title="Bulleted list" onClick={() => runFormat("insertUnorderedList")}>• List</button>
-                <button type="button" title="Numbered list" onClick={() => runFormat("insertOrderedList")}>1. List</button>
-                <button type="button" title="Align left" onClick={() => runFormat("justifyLeft")}>⇤</button>
-                <button type="button" title="Align center" onClick={() => runFormat("justifyCenter")}>↔</button>
-                <button type="button" title="Align right" onClick={() => runFormat("justifyRight")}>⇥</button>
-                <button type="button" title="Horizontal divider" onClick={() => runFormat("insertHorizontalRule")}>―</button>
-                <button type="button" title="Block quote" onClick={() => runFormat("formatBlock", "blockquote")}>Quote</button>
-                <button type="button" title="Code block" onClick={() => runFormat("formatBlock", "pre")}>Code</button>
-                <button type="button" title="Insert hyperlink" onClick={openLinkDialog}>Link</button>
-                <button type="button" title="Clear formatting" onClick={() => runFormat("removeFormat")}>Clear</button>
-                <label className="submit-toolbar-color" title="Text color">A<input type="color" onChange={event => runFormat("foreColor", event.target.value)} aria-label="Text color" /></label>
-                <label className="submit-toolbar-color" title="Text highlight">▰<input type="color" onChange={event => runFormat("hiliteColor", event.target.value)} aria-label="Text highlight color" /></label>
-                <select aria-label="Font family" defaultValue="Arial" onChange={event => runFormat("fontName", event.target.value)}><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option><option value="Times New Roman">Times New Roman</option></select>
-                <button type="button" title="Insert table" onClick={() => runFormat("insertHTML", '<table><tbody><tr><td>Cell 1</td><td>Cell 2</td></tr><tr><td>Cell 3</td><td>Cell 4</td></tr></tbody></table>')}>Table</button>
+                <button type="button" title="Undo" aria-label="Undo" onClick={() => runFormat("undo")}>↶</button>
+                <button type="button" title="Redo" aria-label="Redo" onClick={() => runFormat("redo")}>↷</button>
+                <button type="button" title="Bold" aria-label="Bold" onClick={() => runFormat("bold")}><b>B</b></button>
+                <button type="button" title="Italic" aria-label="Italic" onClick={() => runFormat("italic")}><i>I</i></button>
+                <button type="button" title="Underline" aria-label="Underline" onClick={() => runFormat("underline")}><u>U</u></button>
+                <button type="button" title="Strikethrough" aria-label="Strikethrough" onClick={() => runFormat("strikeThrough")}><s>S</s></button>
+                <select aria-label="Paragraph style" defaultValue="p" onChange={event => runFormat("formatBlock", event.target.value)}><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="h4">Heading 4</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
+                <select aria-label="Font family" defaultValue="Arial" onChange={event => runFormat("fontName", event.target.value)}><option value="Arial">Arial</option><option value="Roboto">Roboto</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option><option value="Times New Roman">Times New Roman</option></select>
+                <select aria-label="Font size" defaultValue="3" onChange={event => runFormat("fontSize", event.target.value)}><option value="2">13px</option><option value="3">16px</option><option value="4">18px</option><option value="5">24px</option><option value="6">32px</option></select>
+                <button type="button" title="Bulleted list" onClick={() => runFormat("insertUnorderedList")}>☷</button><button type="button" title="Numbered list" onClick={() => runFormat("insertOrderedList")}>1.</button>
+                <button type="button" title="Decrease indent" onClick={() => runFormat("outdent")}>⇤</button><button type="button" title="Increase indent" onClick={() => runFormat("indent")}>⇥</button>
+                <button type="button" title="Align left" onClick={() => runFormat("justifyLeft")}>☰</button><button type="button" title="Align center" onClick={() => runFormat("justifyCenter")}>≡</button><button type="button" title="Align right" onClick={() => runFormat("justifyRight")}>☷</button><button type="button" title="Justify" onClick={() => runFormat("justifyFull")}>▤</button>
+                <label className="submit-toolbar-color" title="Text color">A<input type="color" onChange={event => runFormat("foreColor", event.target.value)} aria-label="Text color" /></label><label className="submit-toolbar-color" title="Text highlight">🖍<input type="color" onChange={event => runFormat("hiliteColor", event.target.value)} aria-label="Text highlight color" /></label>
+                <button type="button" title="Insert hyperlink" aria-label="Insert hyperlink" onClick={openLinkDialog}>🔗</button><button type="button" title="Remove hyperlink" onClick={() => runFormat("unlink")}>⛓</button>
+                <button type="button" title="Insert image" onClick={insertEditorImage}>▧</button><button type="button" title="Insert video link" onClick={insertEditorVideo}>▶</button>
+                <button type="button" title="Insert table" onClick={() => insertEditorHtml('<table><thead><tr><th>Heading</th><th>Heading</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td></tr><tr><td>Cell</td><td>Cell</td></tr></tbody></table>')}>▦</button>
+                <button type="button" title="Special character" onClick={insertEditorSpecialCharacter}>Ω</button><button type="button" title="Read more break" onClick={() => insertEditorHtml('<hr data-read-more="true"><p></p>')}>✂</button>
+                <button type="button" title="Insert code block" onClick={() => insertEditorHtml('<pre><code>Paste code here</code></pre>')}>{"{}"}</button>
+                <button type="button" title="Insert ad/embed code as safe text" onClick={() => {const code=window.prompt("Paste embed code to show as a non-executable code sample:");if(code)insertEditorHtml('<pre><code>'+code.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</code></pre>')}}>&lt;/&gt;</button>
+                <button type="button" title="Horizontal divider" onClick={() => runFormat("insertHorizontalRule")}>―</button><button type="button" title="Clear formatting" onClick={() => runFormat("removeFormat")}>⌫</button>
                 <button type="button" title="Copy HTML" onClick={() => void navigator.clipboard.writeText(combinedHtmlSource).then(() => setDraftStatus("HTML copied to clipboard.")).catch(() => setError("Clipboard access was blocked by your browser."))}>Copy HTML</button>
               </div>
               {linkDialogOpen && <div className="submit-link-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setLinkDialogOpen(false); }}>
@@ -473,6 +505,8 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
                   <form onSubmit={insertEditorLink}>
                     <span className="submit-link-kicker">CONTENT STUDIO</span>
                     <h3 id="submit-link-title">Insert hyperlink</h3>
+                    <label htmlFor="submit-link-text">Link text (optional)</label>
+                    <input id="submit-link-text" type="text" value={linkText} onChange={event => setLinkText(event.target.value)} placeholder="Text to display for this link" />
                     <label htmlFor="submit-link-url">Destination URL</label>
                     <input id="submit-link-url" type="url" value={linkUrl} onChange={event => setLinkUrl(event.target.value)} placeholder="https://example.com/page" autoFocus required />
                     {linkError && <p role="alert">{linkError}</p>}
@@ -486,7 +520,7 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
                 <button type="button" className={editorMode === "preview" ? "active" : ""} onClick={() => { if (editorRef.current) setContent(editorRef.current.innerHTML); setEditorMode("preview"); }}>Preview</button>
               </div>
               {editorMode === "visual" && (
-                <div ref={editorRef} className="submit-rich-editor" contentEditable suppressContentEditableWarning onInput={event => setContent(event.currentTarget.innerHTML)} data-placeholder={"Write your " + selectedType.contentLabel.toLowerCase() + " here. Format text, add links or paste content."} />
+                <div ref={editorRef} className="submit-rich-editor" contentEditable suppressContentEditableWarning onInput={event => setContent(event.currentTarget.innerHTML)} onMouseUp={() => { const s=window.getSelection(); if(s?.rangeCount && editorRef.current?.contains(s.anchorNode)) selectionRangeRef.current=s.getRangeAt(0).cloneRange(); }} onKeyUp={() => { const s=window.getSelection(); if(s?.rangeCount && editorRef.current?.contains(s.anchorNode)) selectionRangeRef.current=s.getRangeAt(0).cloneRange(); }} data-placeholder={"Write your " + selectedType.contentLabel.toLowerCase() + " here. Format text, add links or paste content."} />
               )}
               {editorMode === "html" && (
                 <textarea className="submit-html-editor" value={combinedHtmlSource} onChange={event => updateCombinedHtml(event.target.value)} rows={14} spellCheck={false} aria-label="Combined HTML and CSS editor" placeholder="<style>\n.heading { color: #365b80; }\n</style>\n<h2 class=&quot;heading&quot;>Heading</h2>\n<p>Write or paste HTML and CSS together…</p>" />
@@ -501,7 +535,7 @@ export function BacklinkSubmitForm({ embedded = false }: { embedded?: boolean })
               <summary>Review the submission privacy notice</summary>
               <p>We process your account identifier, source and destination URLs, anchor text, selected backlink type, the public details you enter, your content and any optional attachment to review and administer this submission.</p>
               <p>If approved, the source URL, destination URL, anchor text and approved public-facing content may appear in Indexingo's public backlink directory. Your account identifier and private storage path are not published.</p>
-              <p>Do not include passwords, private contact details or another person's personal information. You can request access, correction, erasure or withdrawal by contacting <a href="mailto:rishabhgoko@gmail.com">our privacy contact</a>. Read the full <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+              <p>Do not include passwords, private contact details or another person's personal information. You can request access, correction, erasure or withdrawal by contacting <a href="mailto:indexingosupport@gmail.com">our privacy contact</a>. Read the full <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
             </details>
             <label className="submit-privacy-consent">
               <input type="checkbox" checked={privacyConsent} onChange={event => setPrivacyConsent(event.target.checked)} />

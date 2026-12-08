@@ -533,3 +533,23 @@ html.theme-dark .site-header-host .admin-dashboard-menu-link{background:linear-g
   .site-header-host .site-profile-crest{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;flex-basis:58px!important}
   .site-header-host .site-profile-crest-center{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important}
 }
+
+/* Stable dropdown geometry and polished admin identity frame across theme changes. */
+.site-header-host select,.site select,.submit-card select,.contact-form select{
+ box-sizing:border-box!important;min-height:42px!important;height:42px!important;line-height:1.25!important;
+ padding:9px 34px 9px 12px!important;font-size:13px!important;border-radius:11px!important;max-width:100%;
+ appearance:auto!important;-webkit-appearance:menulist!important;
+ transition:background-color .18s ease,color .18s ease,border-color .18s ease!important;
+}
+.site-header-host select option,.site select option,.submit-card select option{background:#fff;color:#24364a}
+html.theme-dark .site-header-host select,html.theme-dark .site select,html.theme-dark .submit-card select,html.theme-dark .contact-form select{
+ color-scheme:dark;background-color:#111b27!important;color:#edf4fc!important;border-color:#40536a!important;
+}
+html.theme-dark .site-header-host select option,html.theme-dark .site select option,html.theme-dark .submit-card select option{background:#172638;color:#edf4fc}
+.site-header-host .site-account-menu>summary.site-login-link:focus-visible{outline:2px solid rgba(188,145,52,.7)!important;outline-offset:2px!important;border-radius:50%!important}
+.site-header-host .site-profile-crest{width:70px!important;height:70px!important;min-width:70px!important;min-height:70px!important;flex:0 0 70px!important}
+.site-header-host .site-profile-crest-frame{width:100%!important;height:100%!important;object-fit:contain!important}
+.site-header-host .site-profile-crest-center{width:31px!important;height:31px!important;top:49%!important}
+.site-header-host .site-profile-crest-center>img{object-fit:cover!important}
+@media(max-width:900px){.site-header-host .site-account-menu>summary.site-login-link{width:70px!important;height:70px!important;min-width:70px!important;min-height:70px!important;flex-basis:70px!important}}
+@media(max-width:420px){.site-header-host .site-profile-crest{width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;flex-basis:62px!important}.site-header-host .site-profile-crest-center{width:27px!important;height:27px!important}}

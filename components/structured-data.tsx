@@ -9,7 +9,7 @@ const graph = {
       name: "Indexingo",
       url: site,
       logo: { "@type": "ImageObject", url: site + "/indexingo-icon.svg" },
-      email: "rishabhgoko@gmail.com",
+      email: "indexingosupport@gmail.com",
       telephone: "+91-73111-70851",
     },
     {
