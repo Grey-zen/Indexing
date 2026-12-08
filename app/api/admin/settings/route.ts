@@ -16,8 +16,8 @@ export async function GET(request: NextRequest) {
   const gate = await requireAdmin(request);
   if (gate.response) return gate.response;
   if (!gate.auth) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
-  const { data, error } = await gate.auth.client!.from("site_settings").select("key,value,updated_at").order("key");
-  if (error) return NextResponse.json({ error: "Could not load platform settings." }, { status: 500 });
+  const { data, error } = await gate.auth.client!.rpc("admin_list_site_settings");
+  if (error) return NextResponse.json({ error: "Could not load platform settings: " + error.message }, { status: 500 });
   return NextResponse.json({ settings: data || [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
 
@@ -30,10 +30,8 @@ export async function PUT(request: NextRequest) {
   if (typeof input.key !== "string" || !/^[a-z][a-z0-9_.-]{1,79}$/.test(input.key) || input.value === undefined) {
     return NextResponse.json({ error: "Provide a valid setting key and value." }, { status: 400 });
   }
-  const { data, error } = await gate.auth.client!.from("site_settings")
-    .upsert({ key: input.key, value: input.value, updated_at: new Date().toISOString() }, { onConflict: "key" })
-    .select("key,value,updated_at").single();
-  if (error) return NextResponse.json({ error: "Could not save platform setting." }, { status: 400 });
+  const { data, error } = await gate.auth.client!.rpc("admin_upsert_site_setting", { p_key: input.key, p_value: input.value });
+  if (error) return NextResponse.json({ error: error.message || "Could not save platform setting." }, { status: 400 });
   return NextResponse.json({ setting: data });
 }
 
@@ -42,7 +40,7 @@ export async function DELETE(request: NextRequest) {
   if (gate.response || !gate.auth) return gate.response;
   const key = request.nextUrl.searchParams.get("key") || "";
   if (!/^[a-z][a-z0-9_.-]{1,79}$/.test(key)) return NextResponse.json({ error: "A valid setting key is required." }, { status: 400 });
-  const { error } = await gate.auth.client!.from("site_settings").delete().eq("key", key);
-  if (error) return NextResponse.json({ error: "Could not delete platform setting." }, { status: 400 });
-  return NextResponse.json({ success: true });
+  const { data, error } = await gate.auth.client!.rpc("admin_delete_site_setting", { p_key: key });
+  if (error) return NextResponse.json({ error: error.message || "Could not delete platform setting." }, { status: 400 });
+  return NextResponse.json({ success: Boolean(data) });
 }

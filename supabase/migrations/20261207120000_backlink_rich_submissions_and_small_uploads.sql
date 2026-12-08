@@ -30,16 +30,45 @@ alter table public.public_backlink_submissions
 create index if not exists public_backlink_submissions_type_status_created
   on public.public_backlink_submissions(backlink_type, status, created_at desc);
 
--- 300 KiB hard cap protects the small hosting/storage budget.
-update storage.buckets
-set file_size_limit = 307200,
-    allowed_mime_types = array[
-      'image/webp','image/jpeg','image/png',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-powerpoint',
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      'video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg'
-    ]
-where id = 'publishing-submissions';
+-- Dedicated private bucket for backlink submission files. Do not shrink the
+-- publishing engine's separate publishing-submissions bucket.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'backlink-submissions',
+  'backlink-submissions',
+  false,
+  307200,
+  array[
+    'image/webp','image/jpeg','image/png',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav'
+  ]
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 307200,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users upload own backlink attachments" on storage.objects;
+create policy "Users upload own backlink attachments"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'backlink-submissions' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "Users view own backlink attachments" on storage.objects;
+create policy "Users view own backlink attachments"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'backlink-submissions' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "Admins view backlink attachments" on storage.objects;
+create policy "Admins view backlink attachments"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'backlink-submissions' and (select public.is_indexingo_admin()));
+
+drop policy if exists "Users delete own backlink attachments" on storage.objects;
+create policy "Users delete own backlink attachments"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'backlink-submissions' and (storage.foldername(name))[1] = (select auth.uid())::text);

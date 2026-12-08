@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ isAdmin: false, error: "Could not verify administrator permissions." }, { status: 503 });
   }
   if (data !== true) {
-    return NextResponse.json({ isAdmin: false, error: "This account is not authorized for administrator access." }, { status: 403 });
+    return NextResponse.json({ isAdmin: false, isAdminEmail: true, error: "This account is not authorized for administrator access." }, { status: 403 });
   }
 
   return NextResponse.json(

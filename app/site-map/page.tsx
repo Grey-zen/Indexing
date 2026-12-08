@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const groups = [
   { title: "Explore Indexingo", description: "Learn about the platform and the team behind it.", links: [{ label: "Home", href: "/" }, { label: "About Indexingo", href: "/about" }, { label: "Services", href: "/services" }, { label: "Contact", href: "/contact" }] },
-  { title: "SEO resources", description: "Use the tools and practical guides for your technical SEO workflow.", links: [{ label: "URL audit workspace", href: "/workspace" }, { label: "Backlink monitor", href: "/backlinks" }, { label: "Public backlink listings", href: "/backlink-listings" }, { label: "IndexNow URL submission", href: "/indexnow" }, { label: "Indexing guide", href: "/indexing-guide" }, { label: "Integrations", href: "/integrations" }, { label: "Frequently asked questions", href: "/faq" }] },
+  { title: "SEO resources", description: "Use the tools and practical guides for your technical SEO workflow.", links: [{ label: "URL audit workspace", href: "/workspace" }, { label: "Backlink monitor", href: "/backlinks" }, { label: "Public backlink listings", href: "/backlink-listings" }, { label: "IndexNow URL submission", href: "/indexnow" }, { label: "Indexing guide", href: "/indexing-guide" }, { label: "SEO blog & articles", href: "/blog" }, { label: "Integrations", href: "/integrations" }, { label: "Frequently asked questions", href: "/faq" }] },
   { title: "Policies & account", description: "Review the site policies and manage your Indexingo account.", links: [{ label: "Privacy policy", href: "/privacy" }, { label: "Terms of use", href: "/terms" }, { label: "My account", href: "/account" }, { label: "Crawler access guide", href: "/robots" }] },
 ];
 

@@ -17,7 +17,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   if(!data)return {title:"Profile not found",robots:{index:false,follow:false}};
   const name=data.full_name||data.username;
   const description=(data.bio||`Public member profile for ${name} on Indexingo.`).slice(0,160);
-  return {title:`${name} (@${data.username})`,description,alternates:{canonical:`/u/${data.username}`},robots:{index:true,follow:true},openGraph:{title:`${name} | Indexingo`,description,type:"profile",images:data.avatar_url?[data.avatar_url]:[]}};
+  return {title:`${name} (@${data.username})`,description,alternates:{canonical:`/${data.username}`},robots:{index:true,follow:true},openGraph:{title:`${name} | Indexingo`,description,type:"profile",images:data.avatar_url?[data.avatar_url]:[]}};
 }
 export default async function PublicMemberProfile({ params }: Props) {
   const { username } = await params;

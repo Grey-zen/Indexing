@@ -10,8 +10,9 @@ const greeting = encodeURIComponent("Hello Rishabh, I found Indexingo and would 
 
 const navigation = [
   { href: "/", label: "Home" },
-  { href: "/backlink-listings", label: "Backlink Listings" },
+  { href: "/directory", label: "Backlink Directory" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
   { href: "/services", label: "Services" },
 ];
 
@@ -97,7 +98,7 @@ export function SiteHeader() {
           <button className="site-theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"}>
             {theme === "light" ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>}
           </button>
-          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{avatarUrl ? <img src={avatarUrl} alt="" width="24" height="24" style={{width:24,height:24,borderRadius:"50%",objectFit:"cover"}} onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">✦ Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <Link className="site-login-link" href="/account" aria-label="Login to Indexingo" title="Login to Indexingo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></Link>}
+          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{isAdmin ? <span className="site-profile-crest"><img className="site-profile-crest-frame" src="/admin-profile-frame.webp" alt="" /><span className="site-profile-crest-center">{avatarUrl ? <img className="site-profile-avatar" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span></span> : <span className="site-profile-plain">{avatarUrl ? <img className="site-profile-avatar-plain" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <Link className="site-login-link" href="/account" aria-label="Login to Indexingo" title="Login to Indexingo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></Link>}
           <Link className="header-cta" href="/workspace">Open toolkit <span aria-hidden="true">↗</span></Link>
           <button
             className={`site-menu-toggle${menuOpen ? " is-open" : ""}`}
@@ -125,7 +126,7 @@ export function SiteHeader() {
               <Link href="/workspace" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Bulk URL Audit &amp; GSC</Link>
               <Link href="/indexnow" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>IndexNow URL Submission</Link>
               <Link href="/backlinks" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Backlink Monitor</Link>
-              <Link href="/backlink-listings" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Public Backlink Listings</Link>
+              <Link href="/directory" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Backlink Directory</Link>
               <Link href="/integrations" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Integrations</Link>
             </div>
           </div>
@@ -153,11 +154,11 @@ export function SiteFooter() {
         </div>
         <div className="footer-col">
           <h3>Website &amp; Tools</h3>
-          <Link href="/">Home</Link><Link href="/workspace">Bulk URL Audit &amp; GSC</Link><Link href="/indexnow">IndexNow URL Submission</Link><Link href="/backlinks">Backlink Monitor</Link><Link href="/backlink-listings">Public Backlink Listings</Link><Link href="/#workspace">Single URL Audit</Link><Link href="/integrations">Integrations</Link><Link href="/indexing-guide">Indexing Guide</Link><Link href="/site-map">Complete Website Directory</Link><Link href="/account">My Account / Sign in</Link>
+          <Link href="/">Home</Link><Link href="/workspace">Bulk URL Audit &amp; GSC</Link><Link href="/indexnow">IndexNow URL Submission</Link><Link href="/backlinks">Backlink Monitor</Link><Link href="/directory">Public Backlink Listings</Link><Link href="/#workspace">Single URL Audit</Link><Link href="/integrations">Integrations</Link><Link href="/indexing-guide">Indexing Guide</Link><Link href="/site-map">Complete Website Directory</Link><Link href="/blog">Blog &amp; SEO Resources</Link><Link href="/account">My Account / Sign in</Link>
         </div>
         <div className="footer-col">
           <h3>Pages &amp; Information</h3>
-          <Link href="/about">About</Link><Link href="/services">Services</Link><Link href="/faq">Frequently Asked Questions</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link><button className="footer-privacy-settings" type="button" onClick={() => window.dispatchEvent(new Event("indexingo-open-privacy-settings"))}>Privacy Settings</button><a href="/sitemap.xml">XML Sitemap ↗</a><a href="/robots.txt">Robots.txt ↗</a>
+          <Link href="/about">About</Link><Link href="/blog">Blog &amp; SEO Resources</Link><Link href="/services">Services</Link><Link href="/faq">Frequently Asked Questions</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link><button className="footer-privacy-settings" type="button" onClick={() => window.dispatchEvent(new Event("indexingo-open-privacy-settings"))}>Privacy Settings</button><a href="/sitemap.xml">XML Sitemap ↗</a><a href="/robots.txt">Robots.txt ↗</a>
         </div>
         <div className="footer-col footer-contact">
           <h3>Contact &amp; Support</h3>

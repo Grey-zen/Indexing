@@ -23,8 +23,11 @@ const emptyPrivate: PrivateDetails = {
   postal_code: "", country: "",
 };
 const networks = ["linkedin", "instagram", "facebook", "x", "youtube", "github", "tiktok", "pinterest", "threads", "telegram", "whatsapp", "medium", "behance", "dribbble"] as const;
+const reservedUsernames = new Set(["api","account","admin","about","backlinks","backlink-listings","directory","backlink-submit","contact","faq","public-links","indexing-guide","indexnow","integrations","privacy","robots","services","site-map","terms","u","workspace","login","signup","settings","help","support","search","create","dashboard","profile","root","administrator","favicon.ico","sitemap.xml","robots.txt","auth","sitemap","icon","opengraph-image","error","not-found","global-error","layout","page"]);
 
 async function compressProfileImage(file: File): Promise<Blob> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Use a JPG, PNG or WebP image.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Please choose an image smaller than 10 MB before compression.");
   const bitmap = await createImageBitmap(file);
   try {
     const canvas = document.createElement("canvas");
@@ -65,6 +68,7 @@ export default function AccountProfilePage() {
   const [imageNote, setImageNote] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [profileLinkCopied, setProfileLinkCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -113,10 +117,43 @@ export default function AccountProfilePage() {
       });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from("indexingo-avatars").getPublicUrl(path);
-      setProfile(current => ({ ...current, avatar_url: data.publicUrl + (data.publicUrl.includes("?") ? "&" : "?") + "v=" + Date.now() }));
-      setImageNote("Image compressed to " + (compressed.size / 1024).toFixed(1) + " KB and uploaded successfully.");
+      const publicUrl = data.publicUrl;
+      const { data: savedProfile, error: profileUpdateError } = await supabase.from("profiles")
+        .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
+        .eq("id", userId).select("id").maybeSingle();
+      if (profileUpdateError || !savedProfile) {
+        await supabase.storage.from("indexingo-avatars").remove([path]);
+        throw profileUpdateError || new Error("Profile record could not be updated. Please sign in again.");
+      }
+      const versionedUrl = publicUrl + (publicUrl.includes("?") ? "&" : "?") + "v=" + Date.now();
+      setProfile(current => ({ ...current, avatar_url: versionedUrl }));
+      window.dispatchEvent(new Event("indexingo-profile-updated"));
+      setImageNote("Image compressed to " + (compressed.size / 1024).toFixed(1) + " KB, saved to your profile and displayed in the account menu.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Image upload failed.");
+    } finally { setUploadingImage(false); }
+  }
+
+  async function removeAvatar() {
+    if (!supabase || !profile.avatar_url) return;
+    setUploadingImage(true); setError(""); setImageNote("");
+    try {
+      const parsed = new URL(profile.avatar_url);
+      const marker = "/storage/v1/object/public/indexingo-avatars/";
+      const position = parsed.pathname.indexOf(marker);
+      if (position >= 0) {
+        const path = decodeURIComponent(parsed.pathname.slice(position + marker.length));
+        const { error: removeError } = await supabase.storage.from("indexingo-avatars").remove([path]);
+        if (removeError) throw removeError;
+      }
+      const { error: profileUpdateError } = await supabase.from("profiles")
+        .update({ avatar_url: null, updated_at: new Date().toISOString() }).eq("id", userId);
+      if (profileUpdateError) throw profileUpdateError;
+      setProfile(current => ({ ...current, avatar_url: "" }));
+      window.dispatchEvent(new Event("indexingo-profile-updated"));
+      setImageNote("Profile image removed.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not remove the profile image.");
     } finally { setUploadingImage(false); }
   }
 
@@ -129,6 +166,7 @@ export default function AccountProfilePage() {
     if (username && !/^[a-z0-9_]{3,30}$/.test(username)) {
       setError("Username must be 3–30 characters and use only letters, numbers or underscores."); setSaving(false); return;
     }
+    if (username && reservedUsernames.has(username)) { setError("This username is reserved. Please choose another username."); setSaving(false); return; }
     if (profile.bio.length > 1200) { setError("About section must be 1,200 characters or fewer."); setSaving(false); return; }
     const urls = [profile.website, ...networks.map((key) => profile.social_links[key] || "")];
     if (!urls.every(validOptionalUrl)) { setError("Please use valid http:// or https:// links for website and social profiles."); setSaving(false); return; }
@@ -140,7 +178,7 @@ export default function AccountProfilePage() {
       social_links: Object.fromEntries(Object.entries(profile.social_links).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()])),
       updated_at: new Date().toISOString(),
     }, { onConflict: "id" });
-    if (publicError) { setError(publicError.message); setSaving(false); return; }
+    if (publicError) { setError(publicError.code === "23505" ? "Username already exists. Please choose another username." : publicError.message); setSaving(false); return; }
     const { error: privateError } = await supabase.from("profile_private_details").upsert({
       user_id: userId, ...privateDetails,
       updated_at: new Date().toISOString(),
@@ -165,9 +203,10 @@ export default function AccountProfilePage() {
         <h2>Public profile details</h2>
         <label>First name<input maxLength={60} value={firstName} onChange={e=>setFirstName(e.target.value)} autoComplete="given-name" required/></label>\n        <label>Last name<input maxLength={60} value={lastName} onChange={e=>setLastName(e.target.value)} autoComplete="family-name"/></label>\n        <label>Email address<input type="email" value={email} readOnly aria-readonly="true"/></label>
         <label>Username <span className="field-hint">3–30 letters, numbers or underscores</span><input maxLength={30} value={profile.username} onChange={e=>updatePublic("username",e.target.value)} placeholder="your_username"/></label>
+        {profile.username && <div className="profile-link-row"><div><span className="field-hint">Your profile link</span><Link href={"/" + profile.username}>/{profile.username} ↗</Link><small>{profile.is_public ? "Your public profile is enabled." : "This link becomes publicly accessible when you enable profile visibility."}</small></div><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin + "/" + profile.username);setProfileLinkCopied(true);window.setTimeout(()=>setProfileLinkCopied(false),1800);}catch{setError("Could not copy the profile link. Please copy it manually.");}}}>{profileLinkCopied ? "Copied ✓" : "Copy link"}</button></div>}
         <label>Website<input type="url" value={profile.website} onChange={e=>updatePublic("website",e.target.value)} placeholder="https://example.com"/></label>
         <label>Profile image <span className="field-hint">Upload JPG, PNG or WebP · automatically compressed to 50 KB or less</span><input type="file" accept="image/*" disabled={uploadingImage} onChange={e=>{void uploadAvatar(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/></label>
-        {profile.avatar_url && <div className="profile-avatar-preview"><img src={profile.avatar_url} alt="Your uploaded profile" width="88" height="88"/><button type="button" onClick={()=>updatePublic("avatar_url","")}>Remove image</button></div>}
+        {profile.avatar_url && <div className="profile-avatar-preview"><img src={profile.avatar_url} alt="Your uploaded profile" width="88" height="88"/><button type="button" onClick={removeAvatar} disabled={uploadingImage}>Remove image</button></div>}
         {uploadingImage && <p className="field-hint">Compressing and uploading image…</p>}
         {imageNote && <p className="field-hint" role="status">{imageNote}</p>}
         <label>Public location<input maxLength={120} value={profile.location} onChange={e=>updatePublic("location",e.target.value)} placeholder="City, Country (optional)"/></label>

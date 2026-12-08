@@ -467,150 +467,69 @@ html.theme-dark .site-header-host .site-account-dropdown button:hover{background
 }
 
 
-/* Verified administrator identity treatment */
-.site-header-host .site-account-menu.is-admin > summary.site-login-link {
-  border:1px solid rgba(215,166,57,.95)!important;
-  background:linear-gradient(145deg,rgba(255,248,220,.98),rgba(222,174,70,.2))!important;
-  color:#8b6418!important;
-  box-shadow:0 0 0 2px rgba(220,174,72,.18),0 0 18px rgba(214,164,54,.32),inset 0 1px 0 rgba(255,255,255,.95)!important;
-}
-.site-header-host .site-account-menu.is-admin > summary.site-login-link svg {stroke:#a97919!important;filter:drop-shadow(0 1px 2px rgba(177,128,29,.25))}
-.site-header-host .admin-dashboard-menu-link {margin:2px 0 7px!important;padding:10px 12px!important;border:1px solid rgba(208,160,57,.38)!important;border-radius:10px!important;background:linear-gradient(110deg,rgba(255,245,210,.95),rgba(236,205,130,.38))!important;color:#815b12!important;font-weight:850!important}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link {background:linear-gradient(145deg,rgba(110,81,24,.5),rgba(65,48,17,.4))!important;color:#f4d58b!important;border-color:#c99a3e!important;box-shadow:0 0 0 2px rgba(220,174,72,.16),0 0 18px rgba(214,164,54,.2)!important}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link svg {stroke:#f4d58b!important}
-html.theme-dark .site-header-host .admin-dashboard-menu-link {background:linear-gradient(110deg,rgba(102,76,26,.5),rgba(70,55,25,.45))!important;color:#f4d58b!important;border-color:rgba(220,174,72,.4)!important}
-@media(prefers-reduced-motion:reduce){.site-header-host *{scroll-behavior:auto!important;transition:none!important}}
 
-
-/* Hall-of-Fame treatment for verified admin identity */
-.site-header-host .site-account-menu.is-admin > summary.site-login-link{
-  position:relative!important;
-  isolation:isolate!important;
-  width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
-  border:2px solid #d6a63d!important;
-  border-radius:50%!important;
-  background:
-    radial-gradient(circle at 32% 22%,rgba(255,255,255,.98),rgba(255,239,190,.92) 35%,rgba(204,151,43,.22) 72%),
-    linear-gradient(145deg,#fff9e8,#e6c16c)!important;
-  color:#805710!important;
-  box-shadow:
-    0 0 0 2px rgba(255,255,255,.88),
-    0 0 0 4px rgba(204,157,54,.52),
-    0 0 18px rgba(218,169,62,.42),
-    0 7px 18px rgba(112,78,18,.18),
-    inset 0 2px 3px rgba(255,255,255,.95),
-    inset 0 -3px 7px rgba(135,91,15,.16)!important;
-  transition:transform .22s ease,box-shadow .22s ease!important;
+/* Account identity controls: the supplied award frame wraps the real admin avatar. */
+.site-header-host .site-account-menu>summary.site-login-link{
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:64px!important;min-width:64px!important;height:64px!important;min-height:64px!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:visible!important;position:relative!important;
 }
-.site-header-host .site-account-menu.is-admin > summary.site-login-link::before{
-  content:"♛"!important;
-  position:absolute!important;z-index:3!important;top:-11px!important;left:50%!important;
-  transform:translateX(-50%)!important;
-  display:grid!important;place-items:center!important;
-  width:19px!important;height:16px!important;
-  color:#a87517!important;font-size:15px!important;line-height:1!important;
-  text-shadow:0 1px 0 #fff4cf,0 2px 3px rgba(100,65,8,.22)!important;
-  pointer-events:none!important;
+.site-header-host .site-profile-crest{
+  position:relative!important;isolation:isolate!important;display:block!important;
+  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
+  flex:0 0 64px!important;overflow:visible!important;
 }
-.site-header-host .site-account-menu.is-admin > summary.site-login-link::after{
-  content:""!important;position:absolute!important;inset:-5px!important;
-  border:1px solid rgba(218,174,79,.72)!important;border-radius:50%!important;
-  box-shadow:0 0 0 1px rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.55)!important;
-  pointer-events:none!important;
+.site-header-host .site-profile-crest-frame{
+  position:absolute!important;z-index:1!important;inset:0!important;
+  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;border:0!important;border-radius:0!important;flex:none!important;
+  filter:drop-shadow(0 1px 2px rgba(139,91,17,.18))!important;pointer-events:none!important;
 }
-.site-header-host .site-account-menu.is-admin > summary.site-login-link svg{
-  width:20px!important;height:20px!important;stroke:#956713!important;stroke-width:1.9!important;
-  filter:drop-shadow(0 1px 1px rgba(255,255,255,.9))!important;
+.site-header-host .site-profile-crest-center{
+  position:absolute!important;z-index:2!important;left:50%!important;top:48%!important;
+  transform:translate(-50%,-50%)!important;display:grid!important;place-items:center!important;
+  width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+  padding:0!important;border:1px solid rgba(183,137,43,.45)!important;border-radius:50%!important;
+  overflow:hidden!important;background:#fff!important;box-shadow:0 1px 4px rgba(90,65,15,.22)!important;
 }
-.site-header-host .site-account-menu.is-admin > summary.site-login-link:hover{
-  transform:translateY(-2px) scale(1.04)!important;
-  box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 5px rgba(204,157,54,.58),0 0 25px rgba(218,169,62,.58),0 10px 22px rgba(112,78,18,.2),inset 0 2px 3px rgba(255,255,255,.98)!important;
+.site-header-host .site-profile-crest-center>img,
+.site-header-host .site-profile-crest-center>svg{
+  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;border:0!important;border-radius:50%!important;flex:none!important;
 }
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link{
-  background:radial-gradient(circle at 32% 22%,rgba(255,244,210,.98),rgba(184,135,39,.42) 55%,rgba(70,51,18,.9))!important;
-  border-color:#e0b653!important;color:#ffe6a1!important;
-  box-shadow:0 0 0 2px rgba(28,31,38,.96),0 0 0 4px rgba(224,182,83,.58),0 0 20px rgba(224,182,83,.32),inset 0 2px 3px rgba(255,255,255,.4)!important;
+.site-header-host .site-profile-crest-center>svg{padding:5px!important;fill:none!important;stroke:#8c6925!important;stroke-width:1.8!important}
+.site-header-host .site-profile-plain{
+  display:grid!important;place-items:center!important;width:38px!important;height:38px!important;
+  border:1px solid #dbe5ef!important;border-radius:50%!important;background:linear-gradient(145deg,#fff,#edf3fa)!important;
+  color:#536f8d!important;overflow:hidden!important;
 }
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link::before{color:#ffdf91!important;text-shadow:0 1px 3px rgba(0,0,0,.55)!important}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link::after{border-color:rgba(237,197,105,.72)!important;box-shadow:0 0 0 1px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,231,175,.2)!important}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link svg{stroke:#ffe3a0!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))!important}
+.site-header-host .site-profile-plain>img,
+.site-header-host .site-profile-plain>svg{
+  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;border-radius:50%!important;flex:none!important;
+}
+.site-header-host .site-profile-plain>svg{padding:8px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important}
+.site-header-host .site-account-menu.is-admin>summary.site-login-link::before,
+.site-header-host .site-account-menu.is-admin>summary.site-login-link::after{content:none!important;display:none!important}
+.site-header-host .site-account-menu.is-admin>summary.site-login-link{border:0!important;background:transparent!important;box-shadow:none!important}
+.site-header-host .site-account-menu.is-admin>summary.site-login-link:hover{transform:none!important;background:transparent!important;box-shadow:none!important}
+.site-header-host .admin-dashboard-menu-link{display:flex!important;align-items:center!important;gap:10px!important;min-height:48px!important;margin:2px 0 7px!important;padding:9px 12px!important;border:1px solid rgba(208,160,57,.38)!important;border-radius:10px!important;background:linear-gradient(110deg,rgba(255,245,210,.95),rgba(236,205,130,.38))!important;color:#815b12!important;font-weight:850!important}
+html.theme-dark .site-header-host .admin-dashboard-menu-link{background:linear-gradient(110deg,rgba(102,76,26,.5),rgba(70,55,25,.45))!important;color:#f4d58b!important;border-color:rgba(220,174,72,.4)!important}
+.site-header-host .admin-dashboard-menu-link img{display:block!important;width:35px!important;height:39px!important;object-fit:contain!important;flex:0 0 35px!important;filter:drop-shadow(0 2px 3px rgba(126,83,14,.2))!important}
+.site-header-host .admin-dashboard-menu-link span{display:inline!important;font-weight:900!important;letter-spacing:.01em!important}
 @media(max-width:900px){
- .site-header-host .site-account-menu.is-admin > summary.site-login-link{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+  .site-header-host .site-header-actions{gap:7px!important}
+  .site-header-host .site-account-menu>summary.site-login-link{width:64px!important;min-width:64px!important;height:64px!important;min-height:64px!important;flex:0 0 64px!important}
+  .site-header-host .site-login-link .site-profile-crest,
+  .site-header-host .site-login-link .site-profile-plain{display:block!important}
+  .site-header-host .site-login-link .site-profile-crest-frame,
+  .site-header-host .site-login-link .site-profile-crest-center,
+  .site-header-host .site-login-link .site-profile-plain>img,
+  .site-header-host .site-login-link .site-profile-plain>svg{display:block!important}
 }
-@media(prefers-reduced-motion:reduce){
- .site-header-host .site-account-menu.is-admin > summary.site-login-link{transition:none!important}
-}
-
-
-/* Refined Hall-of-Fame admin medallion — restrained, balanced, and aligned */
-.site-header-host .site-account-menu.is-admin > summary.site-login-link{
-  box-sizing:border-box!important;
-  position:relative!important;
-  isolation:isolate!important;
-  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
-  padding:0!important;
-  border:1.5px solid #c79a3b!important;
-  border-radius:50%!important;
-  background:linear-gradient(145deg,#fffdf6 0%,#f4ead0 58%,#e6d3a4 100%)!important;
-  color:#79591d!important;
-  box-shadow:
-    0 0 0 2px rgba(255,255,255,.92),
-    0 0 0 3px rgba(190,145,49,.48),
-    0 3px 9px rgba(67,52,23,.13),
-    inset 0 1px 2px rgba(255,255,255,.95)!important;
-  transition:transform .18s ease,box-shadow .18s ease,background .18s ease!important;
-}
-.site-header-host .site-account-menu.is-admin > summary.site-login-link::before{
-  content:""!important;
-  position:absolute!important;
-  z-index:2!important;
-  top:1px!important;right:1px!important;left:auto!important;
-  width:9px!important;height:9px!important;
-  border:1px solid #fff8e8!important;
-  border-radius:50%!important;
-  background:linear-gradient(145deg,#f4d98f,#b98527)!important;
-  box-shadow:0 1px 3px rgba(68,48,12,.28)!important;
-  transform:none!important;
-  pointer-events:none!important;
-}
-.site-header-host .site-account-menu.is-admin > summary.site-login-link::after{
-  content:""!important;
-  position:absolute!important;inset:-4px!important;
-  border:1px solid rgba(193,151,62,.52)!important;
-  border-radius:50%!important;
-  box-shadow:0 0 0 1px rgba(255,255,255,.5)!important;
-  pointer-events:none!important;
-}
-.site-header-host .site-account-menu.is-admin > summary.site-login-link svg{
-  display:block!important;width:18px!important;height:18px!important;
-  stroke:#8c6925!important;stroke-width:1.8!important;
-  filter:none!important;
-}
-.site-header-host .site-account-menu.is-admin > summary.site-login-link:hover{
-  transform:translateY(-1px)!important;
-  background:linear-gradient(145deg,#fffefa 0%,#f7edcf 58%,#ead8aa 100%)!important;
-  box-shadow:0 0 0 2px rgba(255,255,255,.96),0 0 0 3px rgba(190,145,49,.58),0 5px 13px rgba(67,52,23,.17),inset 0 1px 2px rgba(255,255,255,.98)!important;
-}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link{
-  background:linear-gradient(145deg,#33302a 0%,#24272d 68%,#1e2229 100%)!important;
-  color:#f2d58d!important;border-color:#c69b48!important;
-  box-shadow:0 0 0 2px rgba(25,29,36,.96),0 0 0 3px rgba(198,155,72,.58),0 3px 10px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.08)!important;
-}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link::before{
-  border-color:#29251d!important;background:linear-gradient(145deg,#f2d78e,#a87520)!important;
-}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link::after{
-  border-color:rgba(213,174,94,.56)!important;box-shadow:0 0 0 1px rgba(0,0,0,.24)!important;
-}
-html.theme-dark .site-header-host .site-account-menu.is-admin > summary.site-login-link svg{stroke:#e9c978!important}
-@media(max-width:900px){
-  .site-header-host .site-account-menu.is-admin > summary.site-login-link{
-    width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
-  }
-  .site-header-host .site-account-menu.is-admin > summary.site-login-link::before{
-    width:8px!important;height:8px!important;top:0!important;right:0!important;
-  }
-}
-@media(prefers-reduced-motion:reduce){
-  .site-header-host .site-account-menu.is-admin > summary.site-login-link{transition:none!important}
+@media(max-width:420px){
+  .site-header-host .site-account-menu>summary.site-login-link{width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;flex:0 0 58px!important}
+  .site-header-host .site-profile-crest{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;flex-basis:58px!important}
+  .site-header-host .site-profile-crest-center{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important}
 }

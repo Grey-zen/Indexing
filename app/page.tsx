@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import BacklinkCategoryHub from "@/components/backlink-category-hub";
+import "./backlink-categories.css";
 type Audit = {
   requestedUrl: string;
   finalUrl?: string;
@@ -214,6 +216,8 @@ export default function Home() {
               <div className="hero-glass-card"><span className="mini-label">INDEXING READINESS</span><strong>URL<br />intelligence.</strong><div className="mini-bars"><i /><i /><i /><i /><i /></div></div>
             </div>
           </section>
+
+          <BacklinkCategoryHub />
 
           <section className="metrics-grid" aria-label="Workspace highlights">
             <div className="metric-card glass"><span className="metric-icon">↗</span><div><strong>{urls.length.toLocaleString()}</strong><small>URLs in your list</small></div><span className="metric-caption">Ready to check</span></div>

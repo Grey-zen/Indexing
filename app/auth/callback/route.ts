@@ -23,6 +23,12 @@ export async function GET(request: NextRequest) {
       url.searchParams.set("authError", "callback_failed");
       return NextResponse.redirect(url);
     }
+    const { data: { user } } = await supabase.auth.getUser();
+    const adminEmails = (process.env.INDEXINGO_ADMIN_EMAILS || "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+    if (user?.email && adminEmails.includes(user.email.trim().toLowerCase())) {
+      await supabase.auth.signOut({ scope: "global" });
+      return NextResponse.redirect(new URL("/admin/login?notice=admin_login_required", request.nextUrl.origin));
+    }
     return NextResponse.redirect(new URL(next, request.nextUrl.origin));
   } catch {
     const url = new URL("/account", request.nextUrl.origin);

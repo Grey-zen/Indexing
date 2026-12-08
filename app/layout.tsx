@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   title: { default: "Indexingo | SEO & Backlink Audit Workspace", template: "%s | Indexingo" },
   description: "Audit technical SEO signals and backlink page URLs in bulk, then inspect Google Search Console data for properties you manage with Indexingo.",
   applicationName: "Indexingo",
-  keywords: ["Indexingo", "URL audit", "technical SEO", "Google Search Console", "bulk URL audit", "crawlability checks"],
+  keywords: ["Indexingo", "Indexingo SEO toolkit", "Indexingo URL audit", "Indexingo backlink monitor", "Indexingo backlink directory", "URL indexing tool", "technical SEO audit", "Google Search Console inspection", "bulk URL audit", "crawlability checks"],
   verification: {
     google: "EmYJSTACL21u_UrovBQhg14B3iTkEvNTrE5_aurLdB8",
     yandex: "894db3d14ab0bbb0",
