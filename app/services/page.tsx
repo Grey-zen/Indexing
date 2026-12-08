@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-
 export const metadata: Metadata = {
   title: "SEO & Backlink Audit Capabilities",
   description: "Explore Indexingo's technical SEO checks, bulk backlink URL diagnostics and Google Search Console URL inspection workflow.",
@@ -44,7 +42,7 @@ export default function ServicesPage() {
   return (
     <div className="site-page">
       <div className="page-wrap">
-        <SiteHeader />
+        
         <main className="subpage-content">
           <span className="page-eyebrow">INDEXINGO PLATFORM</span>
           <h1>SEO and backlink insights, <em>in one workspace.</em></h1>
@@ -73,7 +71,7 @@ export default function ServicesPage() {
             Important: Indexingo does not submit third-party backlink pages to Google and cannot guarantee crawling, indexing, rankings, traffic or AI-search citations.
           </p>
         </main>
-        <SiteFooter />
+        
       </div>
     </div>
   );

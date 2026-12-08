@@ -1,20 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Indexingo logo, capital I">
-  <defs>
-    <radialGradient id="glass" cx="24%" cy="12%" r="92%"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#eaffff"/><stop offset=".52" stop-color="#9be8ee"/><stop offset=".76" stop-color="#6678ff"/><stop offset="1" stop-color="#29358f"/></radialGradient>
-    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17286d"/><stop offset="1" stop-color="#101b50"/></linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="5"/></filter>
-  </defs>
-  <circle cx="64" cy="69" r="55" fill="#29358f" opacity=".24" filter="url(#shadow)"/>
-  <circle cx="64" cy="62" r="55" fill="url(#glass)" stroke="#ffffff" stroke-width="3"/>
-  <circle cx="64" cy="62" r="48" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width="1.5"/>
-  <path d="M31 39C42 20 67 15 87 27" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
-  <!-- Three simple, separate geometric strokes form an unmistakable uppercase I. -->
-  <g fill="url(#letter)" stroke="#ffffff" stroke-width="1.8" stroke-opacity=".9">
-    <rect x="37" y="39" width="54" height="15" rx="3"/>
-    <rect x="56.5" y="54" width="15" height="21" rx="2"/>
-    <rect x="37" y="75" width="54" height="15" rx="3"/>
-  </g>
-  <path d="M41 42H87" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="96" cy="34" r="5" fill="#fff"/>
-  <circle cx="28" cy="87" r="4" fill="#ff8d78"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 512">
+<defs>
+ <radialGradient id="bg" cx="28%" cy="15%" r="90%"><stop stop-color="#294867"/><stop offset=".5" stop-color="#07101e"/><stop offset="1" stop-color="#02050b"/></radialGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#19dfff"/><stop offset=".55" stop-color="#0758b4"/><stop offset=".82" stop-color="#ffe09a"/><stop offset="1" stop-color="#09cfff"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#9cfaff"/><stop offset=".5" stop-color="#007bce"/><stop offset=".8" stop-color="#e6ffff"/><stop offset="1" stop-color="#034e9c"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff7d4"/><stop offset=".35" stop-color="#ffda55"/><stop offset=".7" stop-color="#ed8d00"/><stop offset="1" stop-color="#fff0a4"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#c8d4e2"/><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#7e91a8"/></linearGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="380" cy="256" r="245" fill="#00bfff" opacity=".2" filter="url(#glow)"/>
+<circle cx="380" cy="256" r="238" fill="url(#bg)" stroke="url(#rim)" stroke-width="12"/>
+<circle cx="380" cy="256" r="222" fill="none" stroke="#70eaff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M197 157Q197 138 218 138h140q20 0 20 19v14q0 16-17 19l-27 5q-18 3-21 23l-22 180q-3 21 18 27l23 7q15 4 15 19v11H225v-11q0-15 15-19l23-7q21-6 18-27l-22-180q-3-20-21-23l-25-5q-16-3-16-19Z" fill="url(#blue)" stroke="#52eaff" stroke-width="5" filter="url(#glow)"/>
+<path d="M70 297C195 197 331 171 486 187c74 8 122-7 169-46-29 62-87 94-174 94-149-1-279 31-411 107Z" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M92 359c122 55 253 56 387 13 58-19 108-51 154-98-48 83-127 137-227 157-125 25-238 7-314-72Z" fill="none" stroke="url(#blue)" stroke-width="12" stroke-linecap="round" filter="url(#glow)"/>
+<text x="380" y="300" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="88" font-weight="800" font-style="italic" letter-spacing="-5" fill="url(#silver)" stroke="#152338" stroke-width="2" paint-order="stroke">Indexin<tspan fill="url(#gold)">go</tspan></text>
+<path d="M74 96Q250 10 464 43" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="9" stroke-linecap="round"/>
 </svg>

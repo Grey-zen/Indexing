@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./indexnow.css";
 
@@ -94,11 +93,11 @@ export default function IndexNowPage() {
   return (
     <main className="indexnow-page">
       <div className="indexnow-wrap">
-        <SiteHeader />
+        
         <section className="indexnow-hero">
           <span className="indexnow-eyebrow">INDEXINGO · SEARCH ENGINE NOTIFICATIONS</span>
           <h1>Submit URLs.<br/><span>Help search engines discover updates.</span></h1>
-          <p>Send eligible URLs to IndexNow participating search engines, including Bing and Yandex. Use this for websites where you can publish the required ownership key file.</p>
+          <p>Notify IndexNow participating search engines, including Bing and Yandex, about eligible URL changes. Google uses a separate Search Console workflow and does not participate in IndexNow.</p>
           <div className="indexnow-stats">
             <div><strong>100</strong><span>Daily URL allowance</span></div>
             <div><strong>5,000</strong><span>Existing bulk audit capacity</span></div>
@@ -143,6 +142,22 @@ export default function IndexNowPage() {
           <div className="indexnow-progress-track"><i style={{ width: `${(usageLoaded ? remaining : 0) / DAILY_LIMIT * 100}%` }}/></div>
         </section>
 
+        <section className="indexnow-card indexnow-engine-status">
+          <span className="indexnow-kicker">02 / MULTI-ENGINE STATUS MONITOR</span>
+          <h2>Search engine notification & verification</h2>
+          <p>One verified IndexNow submission is shared with participating engines. The response confirms notification receipt, not crawling or indexing by each engine.</p>
+          <div className="indexnow-engine-grid">
+            <article><span className="engine-mark bing">B</span><div><strong>Bing</strong><small>{acceptedCount > 0 ? "IndexNow notification accepted · indexing unverified" : "Waiting for an accepted IndexNow notification"}</small></div></article>
+            <article><span className="engine-mark yandex">Y</span><div><strong>Yandex</strong><small>{acceptedCount > 0 ? "IndexNow notification accepted · indexing unverified" : "Waiting for an accepted IndexNow notification"}</small></div></article>
+            <article><span className="engine-mark google">G</span><div><strong>Google</strong><small>Separate Search Console inspection · no general backlink submission API</small></div></article>
+          </div>
+          <div className="indexnow-status-note">
+            <strong>{acceptedCount > 0 ? "Latest batch: notification accepted" : "No accepted batch in this page session"}</strong>
+            <span>{acceptedCount > 0 ? acceptedCount + " URL(s) sent through the shared IndexNow endpoint. Bing/Yandex crawl and index outcomes are not confirmed by this response." : "Submit an eligible URL batch above to notify participating IndexNow engines."}</span>
+          </div>
+          <a className="indexnow-text-link" href="/workspace">Open Google Search Console inspection ↗</a>
+        </section>
+
         <section className="indexnow-card indexnow-explainer">
           <span className="indexnow-kicker">02 / IMPORTANT OWNERSHIP RULES</span>
           <h2>Can Indexingo submit third-party backlinks?</h2>
@@ -152,10 +167,10 @@ export default function IndexNowPage() {
             <article><span className="engine-mark yandex">Y</span><div><strong>Yandex</strong><small>IndexNow participant</small></div></article>
             <article><span className="engine-mark google">G</span><div><strong>Google</strong><small>Not an IndexNow participant</small></div></article>
           </div>
-          <p className="indexnow-warning">A successful response means the notification was received. It does not guarantee that a search engine will crawl or index the URL. Google indexing can only be inspected through Search Console properties you own or are authorized to access.</p>
+          <p className="indexnow-warning">A successful response means the notification was received. It does not guarantee that a search engine will crawl or index the URL. Google does not accept ordinary backlink URLs through its Indexing API; that API is limited to JobPosting and livestream BroadcastEvent pages. Use Search Console inspection only for properties you own or are authorized to access.</p>
           <a className="indexnow-text-link" href="/workspace">Open 5,000 URL backlink audit & Google inspection ↗</a>
         </section>
-        <SiteFooter />
+        
       </div>
     </main>
   );

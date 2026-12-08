@@ -26,7 +26,7 @@ export default function AnalyticsConsent({ gtmId, ga4Id }: { gtmId?: string; ga4
         return;
       }
       document.head.appendChild(script);
-      if (gtmId && !document.getElementById("indexingo-consented-clarity")) {
+      if ((gtmId || ga4Id) && !document.getElementById("indexingo-consented-clarity")) {
         const clarity = document.createElement("script");
         clarity.id = "indexingo-consented-clarity";
         clarity.async = true;

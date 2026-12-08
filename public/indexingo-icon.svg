@@ -1,14 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Indexingo uppercase I favicon">
-  <defs>
-    <radialGradient id="g" cx="22%" cy="12%" r="90%"><stop stop-color="#ffffff"/><stop offset=".28" stop-color="#bdf6f5"/><stop offset=".65" stop-color="#647bff"/><stop offset="1" stop-color="#27348e"/></radialGradient>
-    <linearGradient id="i" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#17286d"/><stop offset="1" stop-color="#101b50"/></linearGradient>
-  </defs>
-  <circle cx="32" cy="32" r="30" fill="url(#g)" stroke="#fff" stroke-width="2"/>
-  <g fill="url(#i)" stroke="#fff" stroke-width="1.2" stroke-opacity=".95">
-    <rect x="16" y="17" width="32" height="9" rx="2"/>
-    <rect x="27.5" y="26" width="9" height="12" rx="1.5"/>
-    <rect x="16" y="38" width="32" height="9" rx="2"/>
-  </g>
-  <path d="M12 17C18 7 31 4 41 8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="49" cy="14" r="3" fill="#ff8d78"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx="30%" cy="18%" r="85%"><stop stop-color="#283e5b"/><stop offset=".48" stop-color="#07101f"/><stop offset="1" stop-color="#02050b"/></radialGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".2" stop-color="#20eaff"/><stop offset=".52" stop-color="#0876d9"/><stop offset=".8" stop-color="#8af7ff"/><stop offset="1" stop-color="#123f81"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".18" stop-color="#a5faff"/><stop offset=".48" stop-color="#008bd9"/><stop offset=".76" stop-color="#e7ffff"/><stop offset="1" stop-color="#0562b9"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="256" cy="256" r="245" fill="#00cfff" opacity=".22" filter="url(#glow)"/>
+<circle cx="256" cy="256" r="239" fill="url(#bg)" stroke="url(#rim)" stroke-width="13"/>
+<circle cx="256" cy="256" r="222" fill="none" stroke="#72edff" stroke-opacity=".35" stroke-width="2"/>
+<path d="M73 178C104 68 224 31 326 48c-95 5-176 51-215 126-21 42-35 77-52 83-20 7-7-48 14-79Z" fill="url(#shine)" opacity=".55"/>
+<path d="M172 152Q172 135 191 135h130q19 0 19 18v14q0 15-16 18l-24 4q-18 3-21 23l-22 178q-3 22 17 27l21 6q15 4 15 19v11H202v-11q0-15 15-19l20-6q20-6 17-27l-22-178q-3-20-21-23l-24-4q-15-3-15-18Z" fill="url(#glass)" stroke="#6af4ff" stroke-width="5" filter="url(#glow)"/>
+<path d="M105 352c65-80 146-98 219-86-83 18-131 62-169 112-37 48-18 88 42 102-99-1-154-60-92-128Z" fill="none" stroke="url(#glass)" stroke-width="12" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M267 397c83-24 137-75 143-128 19 76-31 142-112 164" fill="none" stroke="#1edfff" stroke-width="7" opacity=".9"/>
+<g fill="#bdfaff" stroke="#fff" stroke-width="2" filter="url(#glow)"><circle cx="106" cy="253" r="10"/><circle cx="390" cy="164" r="7"/><circle cx="414" cy="205" r="4"/><circle cx="151" cy="310" r="5"/><circle cx="350" cy="430" r="8"/></g>
 </svg>

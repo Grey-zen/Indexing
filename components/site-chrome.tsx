@@ -1,57 +1,132 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/theme-provider";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const greeting = encodeURIComponent("Hello Rishabh, I found Indexingo and would like to discuss a digital project.");
 
 const navigation = [
   { href: "/", label: "Home" },
+  { href: "/directory", label: "Backlink Directory" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
   { href: "/services", label: "Services" },
-  { href: "/#workspace", label: "URL Audit" },
-  { href: "/workspace", label: "Bulk & GSC" },
-  { href: "/indexnow", label: "IndexNow Submit" },
-  { href: "/integrations", label: "Integrations" },
-  { href: "/indexing-guide", label: "Indexing Guide" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader() {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const client = getSupabaseBrowserClient();
+    if (!client) return;
+
+    let activeUserId: string | null = null;
+    let avatarRequest = 0;
+    let disposed = false;
+
+    const verifyAdmin = async (token: string, userId: string) => {
+      try {
+        const response = await fetch("/api/admin/access", {
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!disposed && activeUserId === userId) setIsAdmin(Boolean(response.ok && result.isAdmin));
+      } catch {
+        if (!disposed && activeUserId === userId) setIsAdmin(false);
+      }
+    };
+
+    const loadAvatar = async (userId: string) => {
+      const requestId = ++avatarRequest;
+      const { data } = await client.from("profiles").select("avatar_url").eq("id", userId).maybeSingle();
+      if (!disposed && requestId === avatarRequest && activeUserId === userId) {
+        setAvatarUrl(data?.avatar_url || null);
+      }
+    };
+
+    // Supabase emits INITIAL_SESSION through this listener. Using getSession()
+    // as well caused the same profile/admin requests to run twice on each visit.
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user.id || null;
+      setAccountEmail(session?.user.email || null);
+
+      if (userId !== activeUserId) {
+        activeUserId = userId;
+        avatarRequest += 1;
+        setAvatarUrl(null);
+        setIsAdmin(false);
+        if (userId) {
+          const token = session?.access_token;
+          if (token) {
+            window.setTimeout(() => { if (!disposed) void verifyAdmin(token, userId); }, 0);
+          }
+          window.setTimeout(() => { if (!disposed) void loadAvatar(userId); }, 0);
+        }
+      }
+    });
+
+    const refreshProfile = () => {
+      if (activeUserId) void loadAvatar(activeUserId);
+    };
+    window.addEventListener("indexingo-profile-updated", refreshProfile);
+    return () => {
+      disposed = true;
+      avatarRequest += 1;
+      listener.subscription.unsubscribe();
+      window.removeEventListener("indexingo-profile-updated", refreshProfile);
+    };
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
+    setServicesOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+    const closeOnOutside = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setServicesOpen(false);
+        setMenuOpen(false);
+      }
     };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [menuOpen]);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setServicesOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
 
   return (
-    <header className="site-header glass-panel site-unified-header">
+    <div className="site-header-host">
+    <header ref={headerRef} className="site-chrome-header glass-panel site-unified-header">
       <div className="site-header-top">
         <Link className="site-brand" href="/" aria-label="Indexingo home" onClick={() => setMenuOpen(false)}>
           <img src="/indexingo-logo.svg" alt="Indexingo URL indexing and SEO toolkit logo" width="48" height="48" />
           <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
         </Link>
         <div className="site-header-actions">
-          <span className="site-header-status"><i /> All systems ready</span>
-          <button className="site-theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"}>
-            <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>
-            <small>{theme === "light" ? "Dark mode" : "Light mode"}</small>
+          <button className="site-theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"}>
+            {theme === "light" ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>}
           </button>
-          <Link className="site-login-link" href="/account?next=%2Fadmin" aria-label="Login to Indexingo" title="Login to Indexingo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg><span>Login</span></Link>
+          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{isAdmin ? <span className="site-profile-crest"><img className="site-profile-crest-frame" src="/admin-profile-frame.webp" alt="" /><span className="site-profile-crest-center">{avatarUrl ? <img className="site-profile-avatar" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span></span> : <span className="site-profile-plain">{avatarUrl ? <img className="site-profile-avatar-plain" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <Link className="site-login-link" href="/account" aria-label="Login to Indexingo" title="Login to Indexingo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></Link>}
           <Link className="header-cta" href="/workspace">Open toolkit <span aria-hidden="true">↗</span></Link>
           <button
             className={`site-menu-toggle${menuOpen ? " is-open" : ""}`}
@@ -59,7 +134,7 @@ export function SiteHeader() {
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
             aria-controls="indexingo-primary-navigation"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => { setMenuOpen((open) => !open); setServicesOpen(false); }}
           >
             <span /><span /><span />
           </button>
@@ -67,11 +142,29 @@ export function SiteHeader() {
       </div>
       <nav id="indexingo-primary-navigation" className={`site-nav site-complete-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
         {navigation.map((item) => {
+          if (item.href === "/services") return <div key="services-dropdown" className={`site-nav-dropdown${servicesOpen ? " is-open" : ""}`}>
+          <button type="button" className="site-nav-dropdown-trigger" aria-expanded={servicesOpen} aria-controls="indexingo-services-menu" onClick={() => setServicesOpen((open) => !open)}>
+            <span className="site-dropdown-bolt" aria-hidden="true">⚡</span> Services <span className="site-dropdown-chevron" aria-hidden="true"></span>
+          </button>
+          <div id="indexingo-services-menu" className="site-nav-dropdown-menu">
+            <div className="site-nav-dropdown-group">
+              <span className="site-nav-dropdown-heading">Services &amp; SEO Tools</span>
+              <Link href="/services" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>All Services</Link>
+              <Link href="/#workspace" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Single URL Audit</Link>
+              <Link href="/workspace" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Bulk URL Audit &amp; GSC</Link>
+              <Link href="/indexnow" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>IndexNow URL Submission</Link>
+              <Link href="/backlinks" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Backlink Monitor</Link>
+              <Link href="/directory" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Backlink Directory</Link>
+              <Link href="/integrations" onClick={() => {setMenuOpen(false);setServicesOpen(false);}}>Integrations</Link>
+            </div>
+          </div>
+        </div>;
           const active = item.href === "/" ? pathname === "/" : item.href.startsWith("/#") ? false : pathname === item.href || pathname.startsWith(item.href + "/");
-          return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)}>{item.label}</Link>;
+          return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => { setMenuOpen(false); setServicesOpen(false); }}>{item.label}</Link>;
         })}
       </nav>
     </header>
+    </div>
   );
 }
 
@@ -89,15 +182,15 @@ export function SiteFooter() {
         </div>
         <div className="footer-col">
           <h3>Website &amp; Tools</h3>
-          <Link href="/">Home</Link><Link href="/workspace">Bulk URL Audit &amp; GSC</Link><Link href="/indexnow">IndexNow URL Submission</Link><Link href="/#workspace">Single URL Audit</Link><Link href="/integrations">Integrations</Link><Link href="/indexing-guide">Indexing Guide</Link><Link href="/site-map">Complete Website Directory</Link><Link href="/account">My Account / Sign in</Link>
+          <Link href="/">Home</Link><Link href="/workspace">Bulk URL Audit &amp; GSC</Link><Link href="/indexnow">IndexNow URL Submission</Link><Link href="/backlinks">Backlink Monitor</Link><Link href="/directory">Public Backlink Listings</Link><Link href="/#workspace">Single URL Audit</Link><Link href="/integrations">Integrations</Link><Link href="/indexing-guide">Indexing Guide</Link><Link href="/site-map">Complete Website Directory</Link><Link href="/blog">Blog &amp; SEO Resources</Link><Link href="/account">My Account / Sign in</Link>
         </div>
         <div className="footer-col">
           <h3>Pages &amp; Information</h3>
-          <Link href="/about">About</Link><Link href="/services">Services</Link><Link href="/faq">Frequently Asked Questions</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link><a href="/sitemap.xml">XML Sitemap ↗</a><a href="/robots.txt">Robots.txt ↗</a>
+          <Link href="/about">About</Link><Link href="/blog">Blog &amp; SEO Resources</Link><Link href="/services">Services</Link><Link href="/faq">Frequently Asked Questions</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link><button className="footer-privacy-settings" type="button" onClick={() => window.dispatchEvent(new Event("indexingo-open-privacy-settings"))}>Privacy Settings</button><a href="/sitemap.xml">XML Sitemap ↗</a><a href="/robots.txt">Robots.txt ↗</a>
         </div>
         <div className="footer-col footer-contact">
           <h3>Contact &amp; Support</h3>
-          <a href="mailto:rishabhgoko@gmail.com">✉ rishabhgoko@gmail.com</a>
+          <a href="mailto:indexingosupport@gmail.com">✉ indexingosupport@gmail.com</a>
           <a href="tel:+917311170851">☎ +91 73111 70851</a>
           <a href="tel:+917311176537">☎ +91 73111 76537</a>
           <a className="whatsapp-link" href={`https://wa.me/917311170851?text=${greeting}`} target="_blank" rel="noreferrer">WhatsApp · 70851 ↗</a>
